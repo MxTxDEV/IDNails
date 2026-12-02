@@ -1,0 +1,1154 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  // Conexão direta (sem pooler) usada só pelo "prisma migrate deploy" — o
+  // pooler do Neon (PgBouncer em modo transaction) não suporta o advisory
+  // lock que o Prisma usa para coordenar migrations.
+  directUrl = env("DIRECT_DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+/// SUPERADMIN administra a plataforma inteira (todas as empresas); não
+/// pertence a nenhuma Company (companyId nulo). Os demais papéis pertencem
+/// sempre a uma Company.
+enum Role {
+  SUPERADMIN
+  ADMIN
+  PROFESSIONAL
+  CUSTOMER
+}
+
+enum CompanyStatus {
+  ACTIVE
+  SUSPENDED
+  BLOCKED
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+/// WAITING: aguardando vaga. OFFERED: uma vaga foi encontrada e está em HOLD
+/// para este cliente (ver campos offered*/holdExpiresAt em WaitlistEntry —
+/// a "reserva temporária" é modelada como estado desta própria entrada, não
+/// como uma tabela separada, pra eliminar qualquer chance de dessincronia
+/// entre duas linhas). CONFIRMED: virou um Appointment de verdade.
+enum WaitlistStatus {
+  WAITING
+  OFFERED
+  CONFIRMED
+  CANCELLED
+  EXPIRED
+}
+
+/// Unidade do intervalo de recorrência. MONTHS usa regra de calendário
+/// (mesmo dia do mês, com clamping em meses mais curtos — 31/01 + 1 mês =
+/// 28 ou 29/02). DAYS/WEEKS usam intervalo real de dias — "a cada 30 dias"
+/// nunca é a mesma coisa que "mensal" (ver src/lib/recurring-helpers.ts).
+enum RecurringFrequencyUnit {
+  DAYS
+  WEEKS
+  MONTHS
+}
+
+/// Status da SÉRIE — independente do status de cada ocorrência individual.
+/// PENDING_APPROVAL: cliente solicitou, aguardando o profissional analisar.
+/// ACTIVE: aprovada (mesmo que parcialmente) e gerando ocorrências.
+enum RecurringAppointmentStatus {
+  PENDING_APPROVAL
+  ACTIVE
+  PAUSED
+  REJECTED
+  CANCELLED
+  COMPLETED
+}
+
+/// Status de CADA OCORRÊNCIA — uma série ACTIVE pode ter uma ocorrência em
+/// CONFLICT ao mesmo tempo; isso é esperado, não um erro do sistema.
+/// SKIPPED: ocorrência PENDING que foi substituída por uma edição da série
+/// (regra mudou antes dela ser confirmada) — preserva o histórico em vez de
+/// apagar a linha.
+enum RecurringOccurrenceStatus {
+  PENDING
+  CONFIRMED
+  CONFLICT
+  CANCELLED
+  SKIPPED
+  WAITING_LIST
+}
+
+enum PaymentMethod {
+  PIX
+  CASH
+  CREDIT_CARD
+  DEBIT_CARD
+  OTHER
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+}
+
+enum TransactionStatus {
+  PENDING
+  PAID
+  OVERDUE
+}
+
+enum RecurrenceType {
+  NONE
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+enum GoalType {
+  REVENUE
+  APPOINTMENTS
+  PROFESSIONAL_REVENUE
+}
+
+enum GoalStatus {
+  ACTIVE
+  ACHIEVED
+  AT_RISK
+  EXPIRED
+}
+
+enum NotificationType {
+  NEW_APPOINTMENT
+  APPOINTMENT_CONFIRMED
+  APPOINTMENT_CANCELLED
+  AWAITING_CONFIRMATION
+  GOAL_ACHIEVED
+  GOAL_AT_RISK
+  EXPENSE_OVERDUE
+  EXPENSE_ABOVE_BUDGET
+  PAYMENT_RECEIVED
+  WAITLIST_SLOT_OFFERED
+  RECURRING_REQUEST
+  RECURRING_APPROVED
+  RECURRING_REJECTED
+  RECURRING_OCCURRENCE_CONFLICT
+}
+
+enum WhatsappDirection {
+  OUTBOUND
+  INBOUND
+}
+
+enum WhatsappStatus {
+  PENDING
+  SENT
+  DELIVERED
+  FAILED
+}
+
+enum SaleStatus {
+  COMPLETED
+  CANCELLED
+}
+
+enum SaleItemType {
+  SERVICE
+  PRODUCT
+}
+
+// ---------------------------------------------------------------------------
+// Tenant (empresa / esmalteria)
+// ---------------------------------------------------------------------------
+
+/// Uma esmalteria cliente da plataforma (tenant). Todo dado operacional
+/// (clientes, profissionais, agenda, financeiro...) pertence a exatamente uma
+/// Company e nunca é compartilhado entre empresas.
+model Company {
+  id             String        @id @default(cuid())
+  name           String
+  tradeName      String?       @map("trade_name")
+  slug           String        @unique
+  document       String?
+  email          String?
+  phone          String?
+  whatsapp       String?
+  address        String?
+  neighborhood   String?       @map("neighborhood")
+  city           String?
+  state          String?
+  zipCode        String?       @map("zip_code")
+  // Coordenadas definidas pelo próprio admin (botão "usar minha localização
+  // atual" em /admin/settings) — usadas só pra ordenar /agendar pela
+  // distância até o cliente. Nulas até o admin configurar.
+  latitude       Float?
+  longitude      Float?
+  logoUrl        String?       @map("logo_url")
+  coverImageUrl  String?       @map("cover_image_url")
+  // Link externo (Google, etc.) mandado pro cliente por WhatsApp quando o
+  // atendimento é concluído e o pagamento é confirmado — ver
+  // Appointment.reviewRequestSentAt e src/lib/service-thanks.ts. Em branco,
+  // a mensagem de agradecimento sai sem link de avaliação.
+  reviewLinkUrl  String?       @map("review_link_url")
+  primaryColor   String?       @map("primary_color")
+  secondaryColor String?       @map("secondary_color")
+  status         CompanyStatus @default(ACTIVE)
+  // Controla a página pública /agendar e /agendar/{slug}: desligado, a
+  // empresa some da listagem e o link individual mostra indisponibilidade —
+  // não impede o uso do painel administrativo nem do portal já autenticado.
+  onlineBookingEnabled Boolean @default(true) @map("online_booking_enabled")
+  plan           String        @default("FREE")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  users                 User[]
+  customers             Customer[]
+  professionals               Professional[]
+  services              Service[]
+  products              Product[]
+  appointments          Appointment[]
+  sales                 Sale[]
+  payments              Payment[]
+  financialTransactions FinancialTransaction[]
+  expenses              Expense[]
+  financialGoals        FinancialGoal[]
+  notifications         Notification[]
+  whatsappMessages      WhatsappMessage[]
+  auditLogs             AuditLog[]
+  systemSettings        SystemSetting[]
+  waitlistEntries       WaitlistEntry[]
+  professionalBlocks          ProfessionalBlock[]
+  recurringAppointments RecurringAppointment[]
+  monthlyRecurrenceNotices MonthlyRecurrenceNotice[]
+  whatsappAutomations WhatsappAutomation[]
+  calendarDayMarks CalendarDayMark[]
+
+  // Acelera a query da listagem pública (/agendar): status ACTIVE +
+  // onlineBookingEnabled true é o filtro de toda visita àquela página.
+  @@index([status, onlineBookingEnabled])
+  @@map("companies")
+}
+
+// ---------------------------------------------------------------------------
+// Identity
+// ---------------------------------------------------------------------------
+
+/// Usuários internos (SUPERADMIN da plataforma, ou administradores/profissionais
+/// de uma empresa) que fazem login no painel. SUPERADMIN tem companyId nulo;
+/// todos os demais papéis pertencem a exatamente uma Company.
+model User {
+  id           String   @id @default(cuid())
+  companyId    String?  @map("company_id")
+  name         String
+  phone        String?
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  role         Role     @default(PROFESSIONAL)
+  avatarUrl    String?  @map("avatar_url")
+  active       Boolean  @default(true)
+  failedLoginAttempts Int       @default(0) @map("failed_login_attempts")
+  lockedUntil         DateTime? @map("locked_until")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  company       Company?        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  sessions      Session[]
+  professional        Professional?
+  notifications Notification[]
+  auditLogs     AuditLog[]
+  // Vendas do PDV registradas por este usuário (operador do caixa) — não é
+  // quem presta o serviço, ver Sale.professionalId pra isso.
+  salesCreated  Sale[]          @relation("SaleCreatedBy")
+  createdProfessionalBlocks ProfessionalBlock[]
+  createdRecurringAppointments  RecurringAppointment[] @relation("RecurringCreatedByUser")
+  approvedRecurringAppointments RecurringAppointment[] @relation("RecurringApprovedByUser")
+
+  @@index([companyId])
+  @@map("users")
+}
+
+model Session {
+  id         String    @id @default(cuid())
+  userId     String    @map("user_id")
+  tokenHash  String    @unique @map("token_hash")
+  expiresAt  DateTime  @map("expires_at")
+  revokedAt  DateTime? @map("revoked_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+/// Sessão de acesso do cliente ao portal (login por WhatsApp + código).
+model CustomerSession {
+  id         String    @id @default(cuid())
+  customerId String    @map("customer_id")
+  tokenHash  String    @unique @map("token_hash")
+  expiresAt  DateTime  @map("expires_at")
+  revokedAt  DateTime? @map("revoked_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+  @@map("customer_sessions")
+}
+
+/// Código de verificação (OTP) enviado por WhatsApp para login do cliente.
+model CustomerOtp {
+  id         String    @id @default(cuid())
+  customerId String    @map("customer_id")
+  codeHash   String    @map("code_hash")
+  attempts   Int       @default(0)
+  expiresAt  DateTime  @map("expires_at")
+  consumedAt DateTime? @map("consumed_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  // Consultada em todo login de cliente (createCustomerOtp/verifyCustomerOtp
+  // fazem findFirst por customerId) — sem isso é scan completo da tabela.
+  @@index([customerId])
+  @@map("customer_otps")
+}
+
+// ---------------------------------------------------------------------------
+// Customers
+// ---------------------------------------------------------------------------
+
+/// Um cliente pertence a exatamente uma empresa. A mesma pessoa (mesmo
+/// WhatsApp) pode ser cliente de várias esmalterias diferentes — cada uma tem
+/// seu próprio registro Customer — por isso o WhatsApp é único apenas dentro
+/// da empresa, não globalmente.
+model Customer {
+  id        String    @id @default(cuid())
+  companyId String    @map("company_id")
+  fullName  String    @map("full_name")
+  whatsapp  String
+  email     String?
+  birthDate DateTime? @map("birth_date")
+  notes     String?
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  company               Company                 @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  appointments          Appointment[]
+  sales                 Sale[]
+  payments              Payment[]
+  financialTransactions FinancialTransaction[]
+  whatsappMessages      WhatsappMessage[]
+  sessions              CustomerSession[]
+  otps                  CustomerOtp[]
+  waitlistEntries       WaitlistEntry[]
+  recurringAppointments RecurringAppointment[]
+  monthlyRecurrenceNotices MonthlyRecurrenceNotice[]
+
+  @@unique([companyId, whatsapp])
+  @@index([companyId])
+  @@map("customers")
+}
+
+// ---------------------------------------------------------------------------
+// Professionals & services
+// ---------------------------------------------------------------------------
+
+model Professional {
+  id           String   @id @default(cuid())
+  companyId    String   @map("company_id")
+  userId       String?  @unique @map("user_id")
+  name         String
+  photoUrl     String?  @map("photo_url")
+  phone        String?
+  specialties  String[] @default([])
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  company      Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user         User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  workingHours ProfessionalWorkingHour[]
+  timeOffs     ProfessionalTimeOff[]
+  blocks       ProfessionalBlock[]
+  breakOverrides ProfessionalBreakOverride[]
+  calendarDayMarks CalendarDayMark[]
+  services     ProfessionalService[]
+  appointments Appointment[]
+  sales        Sale[]
+  financialTransactions FinancialTransaction[]
+  goals        FinancialGoal[]
+  waitlistEntries    WaitlistEntry[] @relation("WaitlistPreferredProfessional")
+  waitlistOffers     WaitlistEntry[] @relation("WaitlistOfferedProfessional")
+  recurringAppointments RecurringAppointment[]
+
+  @@index([companyId])
+  @@map("professionals")
+}
+
+/// Janela de trabalho recorrente por dia da semana (0 = domingo ... 6 = sábado).
+model ProfessionalWorkingHour {
+  id         String @id @default(cuid())
+  professionalId   String @map("professional_id")
+  weekday    Int
+  startTime  String @map("start_time") // "09:00"
+  endTime    String @map("end_time") // "19:00"
+  breakStart String? @map("break_start")
+  breakEnd   String? @map("break_end")
+
+  professional Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+
+  @@unique([professionalId, weekday])
+  @@map("professional_working_hours")
+}
+
+/// Exceção do intervalo (almoço) de UM dia específico: no calendário o
+/// intervalo pode ser arrastado pra outro horário só naquele dia, sem mexer no
+/// padrão semanal de ProfessionalWorkingHour. Tem precedência sobre o padrão da
+/// semana naquela data (ver resolveBreak em src/lib/availability-helpers.ts).
+/// breakStart/breakEnd nulos = sem intervalo naquele dia.
+model ProfessionalBreakOverride {
+  id         String   @id @default(cuid())
+  professionalId   String   @map("professional_id")
+  date       DateTime @db.Date
+  breakStart String?  @map("break_start") // "13:30"
+  breakEnd   String?  @map("break_end") // "14:30"
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  professional Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+
+  @@unique([professionalId, date])
+  @@map("professional_break_overrides")
+}
+
+/// Folgas, férias e bloqueios pontuais de agenda.
+model ProfessionalTimeOff {
+  id        String   @id @default(cuid())
+  professionalId  String   @map("professional_id")
+  startDate DateTime @map("start_date")
+  endDate   DateTime @map("end_date")
+  reason    String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  professional Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+
+  @@index([professionalId])
+  @@map("professional_time_offs")
+}
+
+/// Bloqueio pontual de uma janela específica do dia (ex: 09:30–11:15) —
+/// diferente de ProfessionalTimeOff, que é folga de dia inteiro. Não é ausência:
+/// é uma exceção à disponibilidade normal daquele dia, então convive com
+/// ProfessionalWorkingHour no mesmo dia (ver getAvailableSlots em
+/// src/lib/availability.ts, que consulta os dois). Convenção de intervalo
+/// [startTime, endTime) — dois bloqueios que só se encostam não conflitam.
+model ProfessionalBlock {
+  id              String   @id @default(cuid())
+  companyId       String   @map("company_id")
+  professionalId        String   @map("professional_id")
+  date            DateTime @map("date") @db.Date
+  startTime       DateTime @map("start_time")
+  endTime         DateTime @map("end_time")
+  reason          String?
+  createdByUserId String?  @map("created_by_user_id")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  professional    Professional  @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  createdBy User?   @relation(fields: [createdByUserId], references: [id], onDelete: SetNull)
+
+  @@index([companyId])
+  @@index([professionalId, date])
+  @@index([professionalId, startTime, endTime])
+  @@map("professional_blocks")
+}
+
+model Service {
+  id              String   @id @default(cuid())
+  companyId       String   @map("company_id")
+  name            String
+  description     String?
+  price           Decimal  @db.Decimal(10, 2)
+  durationMinutes Int      @map("duration_minutes")
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  company             Company               @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  professionals             ProfessionalService[]
+  appointmentServices AppointmentService[]
+  saleItems           SaleItem[]
+  waitlistEntries     WaitlistEntry[]
+  recurringAppointments RecurringAppointment[]
+
+  @@index([companyId])
+  @@map("services")
+}
+
+/// Produto vendável no PDV (pomada, shampoo, óleo...), independente de
+/// serviço/agendamento. Estrutura enxuta de propósito — mesmo padrão de
+/// Service, sem controle de estoque ainda (pode ser adicionado depois sem
+/// quebrar o que já existe).
+model Product {
+  id        String   @id @default(cuid())
+  companyId String   @map("company_id")
+  name      String
+  price     Decimal  @db.Decimal(10, 2)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  company   Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  saleItems SaleItem[]
+
+  @@index([companyId])
+  @@map("products")
+}
+
+/// Quais serviços cada profissional realiza.
+model ProfessionalService {
+  id        String @id @default(cuid())
+  professionalId  String @map("professional_id")
+  serviceId String @map("service_id")
+
+  professional  Professional  @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([professionalId, serviceId])
+  // @@unique acima cobre lookups por professionalId, mas não por serviceId sozinho
+  // (ex: cascade delete de Service) — índice separado pra isso.
+  @@index([serviceId])
+  @@map("professional_services")
+}
+
+// ---------------------------------------------------------------------------
+// Appointments
+// ---------------------------------------------------------------------------
+
+model Appointment {
+  id                String            @id @default(cuid())
+  companyId         String            @map("company_id")
+  // Nulo = agendamento de cliente não cadastrado (avulso): o nome vai em
+  // walkInName e não há WhatsApp/lembrete/histórico de cliente associado.
+  customerId        String?           @map("customer_id")
+  walkInName        String?           @map("walk_in_name")
+  professionalId          String            @map("professional_id")
+  appointmentDate   DateTime          @map("appointment_date") @db.Date
+  startTime         DateTime          @map("start_time")
+  endTime           DateTime          @map("end_time")
+  totalPrice        Decimal           @map("total_price") @db.Decimal(10, 2)
+  totalDurationMin  Int               @map("total_duration_min")
+  status            AppointmentStatus @default(PENDING)
+  notes             String?
+  confirmedAt       DateTime?         @map("confirmed_at")
+  cancelledAt       DateTime?         @map("cancelled_at")
+  completedAt       DateTime?         @map("completed_at")
+  createdAt         DateTime          @default(now()) @map("created_at")
+  updatedAt         DateTime          @updatedAt @map("updated_at")
+
+  // Controle de lembretes automáticos (24h e 1h antes do horário): null =
+  // ainda não enviado. Idempotência vem daqui, não de um estado em memória —
+  // reiniciar a aplicação ou rodar o cron mais de uma vez nunca reenvia um
+  // lembrete já marcado. Cancelar o agendamento tira-o da janela de busca do
+  // cron (status deixa de ser PENDING/CONFIRMED); remarcar hoje significa
+  // cancelar + criar um novo registro, que nasce com os dois campos nulos —
+  // ganha lembretes novos automaticamente, sem precisar resetar nada.
+  reminder24hSentAt DateTime? @map("reminder_24h_sent_at")
+  reminder1hSentAt  DateTime? @map("reminder_1h_sent_at")
+  // Lembrete "é hoje" das 7h da manhã do próprio dia do horário (mesma idempotência dos dois acima).
+  reminderMorningSentAt DateTime? @map("reminder_morning_sent_at")
+
+  // Confirmação pelo cliente via link no WhatsApp (/confirmar/[token]). O token é o "ingresso":
+  // quem tem o link confirma ou desiste daquele horário, sem precisar entrar na conta.
+  confirmToken      String?   @unique @map("confirm_token")
+  clientConfirmedAt DateTime? @map("client_confirmed_at")
+
+  // Idempotência da mensagem de agradecimento + pedido de avaliação: null =
+  // ainda não enviada. Carimbado antes do envio (não depois), então registrar
+  // pagamento mais de uma vez para o mesmo agendamento nunca duplica a
+  // mensagem — a segunda chamada encontra o campo já preenchido e não envia.
+  reviewRequestSentAt DateTime? @map("review_request_sent_at")
+
+  company               Company                 @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer              Customer?               @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  professional                Professional                  @relation(fields: [professionalId], references: [id], onDelete: Restrict)
+  services              AppointmentService[]
+  sale                  Sale?
+  payments              Payment[]
+  financialTransactions FinancialTransaction[]
+  auditLogs             AuditLog[]
+  waitlistEntry         WaitlistEntry?
+  recurringOccurrence   RecurringAppointmentOccurrence?
+  automationLogs        WhatsappAutomationLog[]
+
+  @@index([companyId])
+  @@index([professionalId, appointmentDate])
+  @@index([companyId, appointmentDate])
+  @@index([customerId])
+  @@index([status])
+  @@index([status, startTime])
+  @@map("appointments")
+}
+
+/// Serviços de um agendamento, com preço e duração congelados no momento da reserva.
+model AppointmentService {
+  id                 String   @id @default(cuid())
+  appointmentId      String   @map("appointment_id")
+  serviceId          String   @map("service_id")
+  serviceName        String   @map("service_name")
+  priceAtBooking     Decimal  @map("price_at_booking") @db.Decimal(10, 2)
+  durationAtBooking  Int      @map("duration_at_booking")
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  service     Service     @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+
+  @@index([appointmentId])
+  @@index([serviceId])
+  @@map("appointment_services")
+}
+
+/// Lista de espera. Cada linha é a preferência de um cliente por uma vaga
+/// (serviço + profissional opcional + data + horário desejado + tolerância).
+/// A "reserva temporária" (HOLD) NÃO é uma tabela separada — é o próprio
+/// estado OFFERED desta linha: offeredProfessionalId/offeredStartTime/
+/// offeredEndTime descrevem a vaga oferecida e holdExpiresAt até quando ela
+/// fica reservada só pra este cliente. src/lib/availability.ts trata uma
+/// linha OFFERED com holdExpiresAt no futuro como indisponibilidade, do
+/// mesmo jeito que trata um Appointment ativo — ver getAvailableSlots e
+/// hasSchedulingConflict.
+model WaitlistEntry {
+  id               String         @id @default(cuid())
+  companyId        String         @map("company_id")
+  customerId       String         @map("customer_id")
+  professionalId         String?        @map("professional_id")
+  serviceId        String         @map("service_id")
+  date             DateTime       @map("date") @db.Date
+  preferredTime    DateTime       @map("preferred_time")
+  toleranceMinutes Int            @default(60) @map("tolerance_minutes")
+  status           WaitlistStatus @default(WAITING)
+
+  // Preenchidos só enquanto status = OFFERED (o HOLD em si).
+  offeredProfessionalId  String?   @map("offered_professional_id")
+  offeredStartTime DateTime? @map("offered_start_time")
+  offeredEndTime   DateTime? @map("offered_end_time")
+  holdExpiresAt    DateTime? @map("hold_expires_at")
+  notifiedAt       DateTime? @map("notified_at")
+
+  // Preenchido quando o cliente confirma e a oferta vira um Appointment de
+  // verdade (fluxo normal de agendamento, sem sistema paralelo).
+  confirmedAppointmentId String? @unique @map("confirmed_appointment_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  company              Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer             Customer    @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  professional               Professional?     @relation("WaitlistPreferredProfessional", fields: [professionalId], references: [id], onDelete: SetNull)
+  offeredProfessional        Professional?     @relation("WaitlistOfferedProfessional", fields: [offeredProfessionalId], references: [id], onDelete: SetNull)
+  service              Service     @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  confirmedAppointment Appointment? @relation(fields: [confirmedAppointmentId], references: [id], onDelete: SetNull)
+  recurringOccurrence  RecurringAppointmentOccurrence?
+
+  // Protege duplicidade no próprio banco (req. da lista de espera): mesmo
+  // cliente não pode ter duas entradas para a mesma combinação. Postgres
+  // trata NULL como distinto em unique constraints, então duas entradas
+  // "qualquer profissional" (professionalId nulo) pro mesmo serviço/data/horário não
+  // são pegas por este índice — esse caso específico é checado também na
+  // action (ver joinWaitlistCore em src/lib/waitlist.ts).
+  @@unique([companyId, customerId, professionalId, serviceId, date, preferredTime])
+  @@index([companyId, status, date])
+  @@index([professionalId, status])
+  @@index([offeredProfessionalId, status])
+  @@index([holdExpiresAt])
+  @@map("waitlist_entries")
+}
+
+/// A SÉRIE recorrente — a regra ("João corta com Carlos a cada 15 dias às
+/// 18:00"), não uma data específica. Nasce PENDING_APPROVAL quando o
+/// cliente solicita (createdByUserId nulo) ou já ACTIVE quando um
+/// ADMIN/PROFESSIONAL cria em nome do cliente (aprovação implícita — ver
+/// createRecurringAppointmentCore). Um serviço por série, mesma
+/// simplificação já adotada pela lista de espera.
+model RecurringAppointment {
+  id         String   @id @default(cuid())
+  companyId  String   @map("company_id")
+  customerId String   @map("customer_id")
+  professionalId   String   @map("professional_id")
+  serviceId  String   @map("service_id")
+
+  startDate DateTime @map("start_date") @db.Date
+  startTime String   @map("start_time") // "HH:mm", mesmo padrão de ProfessionalWorkingHour
+
+  frequencyUnit RecurringFrequencyUnit @map("frequency_unit")
+  intervalValue Int                    @map("interval_value")
+
+  // true = a esmalteria escolheu as datas uma a uma (não segue um intervalo): frequencyUnit/intervalValue
+  // ficam só por compatibilidade e a tela mostra "Datas escolhidas".
+  manualDates Boolean @default(false) @map("manual_dates")
+
+  // Condição de término: quantidade OU data, o que vier primeiro (Regra 10).
+  // Nenhum dos dois preenchido = sem data final (geração progressiva).
+  endDate          DateTime? @map("end_date") @db.Date
+  occurrencesLimit Int?      @map("occurrences_limit")
+
+  status RecurringAppointmentStatus @default(PENDING_APPROVAL)
+
+  // Geração progressiva (séries sem fim definido): até que data as
+  // ocorrências já foram geradas. Null = nada gerado ainda (aguardando
+  // aprovação). Ver generateProgressiveOccurrences em recurring-engine.ts.
+  generatedUntil DateTime? @map("generated_until") @db.Date
+
+  createdByUserId  String? @map("created_by_user_id") // null = solicitado pelo próprio cliente
+  approvedByUserId String? @map("approved_by_user_id")
+
+  rejectionReason String? @map("rejection_reason")
+
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  approvedAt  DateTime? @map("approved_at")
+  rejectedAt  DateTime? @map("rejected_at")
+  pausedAt    DateTime? @map("paused_at")
+  cancelledAt DateTime? @map("cancelled_at")
+
+  company        Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer       Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  professional         Professional   @relation(fields: [professionalId], references: [id], onDelete: Restrict)
+  service        Service  @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  createdByUser  User?    @relation("RecurringCreatedByUser", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  approvedByUser User?    @relation("RecurringApprovedByUser", fields: [approvedByUserId], references: [id], onDelete: SetNull)
+
+  occurrences RecurringAppointmentOccurrence[]
+
+  @@index([companyId, status])
+  @@index([professionalId, status])
+  @@index([customerId])
+  @@map("recurring_appointments")
+}
+
+/// Uma OCORRÊNCIA — uma data prevista pela série. Pode existir sem nunca
+/// virar um Appointment (ex: CONFLICT). status é independente do status da
+/// série: uma série ACTIVE pode ter ocorrências CONFIRMED, CONFLICT e
+/// PENDING ao mesmo tempo — isso é esperado (ver Regra 7 do pedido).
+model RecurringAppointmentOccurrence {
+  id                     String @id @default(cuid())
+  recurringAppointmentId String @map("recurring_appointment_id")
+  occurrenceNumber       Int    @map("occurrence_number")
+
+  scheduledDate      DateTime @map("scheduled_date") @db.Date
+  scheduledStartTime DateTime @map("scheduled_start_time")
+  scheduledEndTime   DateTime @map("scheduled_end_time")
+
+  status RecurringOccurrenceStatus @default(PENDING)
+
+  // Preenchido quando a ocorrência é validada e vira um agendamento de
+  // verdade pelo fluxo normal (createAppointmentCore) — nunca um sistema
+  // paralelo. waitlistEntryId preenchido quando cai na lista de espera
+  // existente em vez de uma implementação própria (Regra 21).
+  appointmentId   String? @unique @map("appointment_id")
+  waitlistEntryId String? @unique @map("waitlist_entry_id")
+
+  conflictReason String? @map("conflict_reason")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  recurringAppointment RecurringAppointment @relation(fields: [recurringAppointmentId], references: [id], onDelete: Cascade)
+  appointment          Appointment?         @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  waitlistEntry        WaitlistEntry?       @relation(fields: [waitlistEntryId], references: [id], onDelete: SetNull)
+
+  @@unique([recurringAppointmentId, occurrenceNumber])
+  @@index([recurringAppointmentId, status])
+  @@index([scheduledDate])
+  @@map("recurring_appointment_occurrences")
+}
+
+/// Aviso mensal de recorrência por WhatsApp (dia 1). Uma linha por cliente e mês
+/// é ao mesmo tempo a trava de idempotência e o controle de tentativas:
+/// - a linha é criada ANTES de enviar (unique customerId+month), então dois
+///   disparos simultâneos do cron nunca mandam o mesmo aviso duas vezes;
+/// - sentAt preenchido = entregue ao provedor, nunca mais reenvia no mês;
+/// - se o envio falhar, attempts conta e lockedAt segura uma nova tentativa por
+///   um tempo (até 3 tentativas) — um número inválido não trava o resto da fila.
+model MonthlyRecurrenceNotice {
+  id         String    @id @default(cuid())
+  companyId  String    @map("company_id")
+  customerId String    @map("customer_id")
+  /// "YYYY-MM" do mês avisado.
+  month      String
+  attempts   Int       @default(0)
+  lockedAt   DateTime  @default(now()) @map("locked_at")
+  sentAt     DateTime? @map("sent_at")
+
+  company  Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([customerId, month])
+  @@index([companyId, month])
+  @@map("monthly_recurrence_notices")
+}
+
+/// Mensagem automática de WhatsApp configurável por empresa (tela WhatsApp > Mensagens automáticas).
+/// Cada linha é uma "regra": o tipo de mensagem (kind), se está ligada, o texto (null = texto
+/// padrão do sistema), para qual tipo de cliente vale (audience) e, nas agendadas, quando sai.
+/// Pode haver várias regras do mesmo tipo (ex: lembrete 1 dia antes + 2 horas antes + 1 hora
+/// antes; ou um texto pra cliente de recorrência e outro pra cliente novo).
+model WhatsappAutomation {
+  id            String   @id @default(cuid())
+  companyId     String   @map("company_id")
+  /// Chave estável: o tipo para as regras do sistema (ex "REMINDER_BEFORE:24h") ou um id para as criadas pelo usuário.
+  key           String
+  kind          String
+  name          String
+  enabled       Boolean  @default(true)
+  /// null = usa o texto padrão do sistema.
+  template      String?
+  /// ALL | RECURRING | NON_RECURRING | NEW | RETURNING
+  audience      String   @default("ALL")
+  /// REMINDER_BEFORE: quantos minutos antes do horário.
+  offsetMinutes Int?     @map("offset_minutes")
+  /// REMINDER_MORNING / MONTHLY_SUMMARY: "HH:MM" a partir do qual pode sair.
+  sendTime      String?  @map("send_time")
+  /// MONTHLY_SUMMARY: dia do mês (1–28).
+  dayOfMonth    Int?     @map("day_of_month")
+  sortOrder     Int      @default(0) @map("sort_order")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  company Company                @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  logs    WhatsappAutomationLog[]
+
+  @@unique([companyId, key])
+  @@index([companyId, kind])
+  @@map("whatsapp_automations")
+}
+
+/// Controle de "já mandei esta regra para este agendamento" — vale para o horário (startTime) em
+/// que foi enviada: se o horário muda (remarcar/trocar), a regra volta a valer pro novo horário.
+model WhatsappAutomationLog {
+  id             String   @id @default(cuid())
+  appointmentId  String   @map("appointment_id")
+  automationId   String   @map("automation_id")
+  startTime      DateTime @map("start_time")
+  sentAt         DateTime @default(now()) @map("sent_at")
+
+  appointment Appointment        @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  automation  WhatsappAutomation @relation(fields: [automationId], references: [id], onDelete: Cascade)
+
+  @@unique([appointmentId, automationId, startTime])
+  @@index([automationId])
+  @@map("whatsapp_automation_logs")
+}
+
+/// Dia marcado na agenda: feriado, folga ou fora de expediente. Vale para a esmalteria toda (professionalId nulo)
+/// ou para um profissional. O dia inteiro fica fechado — ou, em "fora de expediente", só a janela
+/// startTime–endTime. O motor de disponibilidade (availability.ts) e o calendário respeitam essas marcas.
+model CalendarDayMark {
+  id              String   @id @default(cuid())
+  companyId       String   @map("company_id")
+  date            DateTime @db.Date
+  /// HOLIDAY | DAY_OFF | OUT_OF_HOURS
+  kind            String
+  /// null = toda a esmalteria.
+  professionalId        String?  @map("professional_id")
+  title           String?
+  /// "HH:MM" — só em OUT_OF_HOURS com janela (sem isso fecha o dia inteiro).
+  startTime       String?  @map("start_time")
+  endTime         String?  @map("end_time")
+  createdByUserId String?  @map("created_by_user_id")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  professional  Professional? @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, date])
+  @@index([professionalId, date])
+  @@map("calendar_day_marks")
+}
+
+// ---------------------------------------------------------------------------
+// PDV (ponto de venda)
+// ---------------------------------------------------------------------------
+
+/// Uma venda fechada no PDV: um ou mais serviços/produtos, desconto opcional,
+/// forma de pagamento, sempre atribuída a um profissional (pra faturamento
+/// individual/metas) e ao usuário que operou o caixa. Pode nascer de um
+/// agendamento existente (appointmentId) ou ser um atendimento avulso — os
+/// dois casos usam exatamente a mesma estrutura, sem fluxos paralelos.
+model Sale {
+  id              String     @id @default(cuid())
+  companyId       String     @map("company_id")
+  professionalId        String     @map("professional_id")
+  customerId      String?    @map("customer_id")
+  appointmentId   String?    @unique @map("appointment_id")
+  createdByUserId String     @map("created_by_user_id")
+  subtotal        Decimal    @db.Decimal(10, 2)
+  discount        Decimal    @default(0) @db.Decimal(10, 2)
+  total           Decimal    @db.Decimal(10, 2)
+  paymentMethod   PaymentMethod @map("payment_method")
+  status          SaleStatus @default(COMPLETED)
+  cancelledAt     DateTime?  @map("cancelled_at")
+  soldAt          DateTime   @default(now()) @map("sold_at")
+  createdAt       DateTime   @default(now()) @map("created_at")
+
+  company               Company                 @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  professional                Professional                  @relation(fields: [professionalId], references: [id], onDelete: Restrict)
+  customer              Customer?               @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  appointment           Appointment?            @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  createdBy             User                    @relation("SaleCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  items                 SaleItem[]
+  payments              Payment[]
+  financialTransactions FinancialTransaction[]
+
+  @@index([companyId, soldAt])
+  @@index([professionalId])
+  @@index([customerId])
+  @@map("sales")
+}
+
+/// Linha do carrinho — serviço ou produto, com nome e preço unitário
+/// congelados no momento da venda (igual AppointmentService já faz pra
+/// agendamentos), pra um reajuste de preço futuro nunca alterar o histórico.
+model SaleItem {
+  id         String       @id @default(cuid())
+  saleId     String       @map("sale_id")
+  type       SaleItemType
+  serviceId  String?      @map("service_id")
+  productId  String?      @map("product_id")
+  name       String
+  unitPrice  Decimal      @map("unit_price") @db.Decimal(10, 2)
+  quantity   Int          @default(1)
+  totalPrice Decimal      @map("total_price") @db.Decimal(10, 2)
+
+  sale    Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  service Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([saleId])
+  // onDelete: SetNull em Service/Product — sem índice, achar as linhas
+  // afetadas na exclusão é scan completo da tabela.
+  @@index([serviceId])
+  @@index([productId])
+  @@map("sale_items")
+}
+
+// ---------------------------------------------------------------------------
+// Payments & financial
+// ---------------------------------------------------------------------------
+
+model Payment {
+  id            String        @id @default(cuid())
+  companyId     String        @map("company_id")
+  appointmentId String?       @map("appointment_id")
+  saleId        String?       @map("sale_id")
+  // Nulo quando o atendimento foi de um cliente avulso (sem cadastro).
+  customerId    String?       @map("customer_id")
+  amount        Decimal       @db.Decimal(10, 2)
+  paymentMethod PaymentMethod @map("payment_method")
+  paidAt        DateTime      @map("paid_at")
+  createdAt     DateTime      @default(now()) @map("created_at")
+
+  company     Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  appointment Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  sale        Sale?        @relation(fields: [saleId], references: [id], onDelete: SetNull)
+  customer    Customer?    @relation(fields: [customerId], references: [id], onDelete: Restrict)
+
+  @@index([companyId])
+  @@index([customerId])
+  @@index([appointmentId])
+  @@index([saleId])
+  @@map("payments")
+}
+
+/// Livro-razão financeiro unificado (receitas manuais + receitas de pagamentos + despesas pagas).
+/// Livro-razão financeiro unificado — fonte única de faturamento realizado
+/// pra tudo que consome esse número (relatórios, fluxo de caixa, metas
+/// individuais). professionalId é a peça central de "PDV -> faturamento do
+/// profissional -> meta atualizada" (item 18 da evolução do sistema): populado
+/// tanto por vendas do PDV (sempre têm um profissional) quanto por pagamentos de
+/// agendamento (via o profissional do próprio agendamento) — assim uma meta
+/// PROFESSIONAL_REVENUE soma as duas origens com uma única condição, sem UNION.
+model FinancialTransaction {
+  id              String            @id @default(cuid())
+  companyId       String            @map("company_id")
+  type            TransactionType
+  category        String
+  description     String
+  amount          Decimal           @db.Decimal(10, 2)
+  transactionDate DateTime          @map("transaction_date")
+  paymentMethod   PaymentMethod?    @map("payment_method")
+  appointmentId   String?           @map("appointment_id")
+  saleId          String?           @map("sale_id")
+  professionalId        String?           @map("professional_id")
+  customerId      String?           @map("customer_id")
+  expenseId       String?           @map("expense_id")
+  status          TransactionStatus @default(PAID)
+  notes           String?
+  createdAt       DateTime          @default(now()) @map("created_at")
+
+  company     Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  appointment Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  sale        Sale?        @relation(fields: [saleId], references: [id], onDelete: SetNull)
+  professional      Professional?      @relation(fields: [professionalId], references: [id], onDelete: SetNull)
+  customer    Customer?    @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  expense     Expense?     @relation(fields: [expenseId], references: [id], onDelete: SetNull)
+
+  @@index([companyId, type, transactionDate])
+  @@index([customerId])
+  @@index([appointmentId])
+  @@index([saleId])
+  @@index([professionalId, type, transactionDate])
+  @@index([expenseId])
+  @@map("financial_transactions")
+}
+
+model Expense {
+  id              String            @id @default(cuid())
+  companyId       String            @map("company_id")
+  description     String
+  category        String
+  amount          Decimal           @db.Decimal(10, 2)
+  dueDate         DateTime          @map("due_date")
+  paidDate        DateTime?         @map("paid_date")
+  status          TransactionStatus @default(PENDING)
+  paymentMethod   PaymentMethod?    @map("payment_method")
+  recurring       Boolean           @default(false)
+  recurrenceType  RecurrenceType    @default(NONE) @map("recurrence_type")
+  notes           String?
+  parentExpenseId String?           @map("parent_expense_id")
+  createdAt       DateTime          @default(now()) @map("created_at")
+  updatedAt       DateTime          @updatedAt @map("updated_at")
+
+  company       Company                 @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  transactions  FinancialTransaction[]
+  parentExpense Expense?                @relation("ExpenseRecurrence", fields: [parentExpenseId], references: [id], onDelete: SetNull)
+  childExpenses Expense[]               @relation("ExpenseRecurrence")
+
+  @@index([companyId, status, dueDate])
+  @@map("expenses")
+}
+
+model FinancialGoal {
+  id           String     @id @default(cuid())
+  companyId    String     @map("company_id")
+  title        String
+  type         GoalType
+  targetValue  Decimal    @map("target_value") @db.Decimal(12, 2)
+  currentValue Decimal    @default(0) @map("current_value") @db.Decimal(12, 2)
+  startDate    DateTime   @map("start_date")
+  endDate      DateTime   @map("end_date")
+  professionalId     String?    @map("professional_id")
+  status       GoalStatus @default(ACTIVE)
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  professional  Professional? @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([professionalId])
+  @@map("financial_goals")
+}
+
+// ---------------------------------------------------------------------------
+// Notifications, WhatsApp & audit
+// ---------------------------------------------------------------------------
+
+/// Notificação interna. companyId nulo = notificação de nível de plataforma
+/// (visível apenas para SUPERADMIN); caso contrário pertence à empresa.
+model Notification {
+  id                String           @id @default(cuid())
+  companyId         String?          @map("company_id")
+  userId            String?          @map("user_id")
+  title             String
+  message           String
+  type              NotificationType
+  read              Boolean          @default(false)
+  relatedEntityType String?          @map("related_entity_type")
+  relatedEntityId   String?          @map("related_entity_id")
+  createdAt         DateTime         @default(now()) @map("created_at")
+
+  company Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user    User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, read])
+  @@index([companyId, createdAt])
+  @@index([userId, read])
+  @@map("notifications")
+}
+
+model WhatsappMessage {
+  id                String            @id @default(cuid())
+  companyId         String            @map("company_id")
+  customerId        String?           @map("customer_id")
+  phone             String
+  message           String
+  direction         WhatsappDirection @default(OUTBOUND)
+  status            WhatsappStatus    @default(PENDING)
+  providerMessageId String?           @map("provider_message_id")
+  errorMessage      String?           @map("error_message")
+  createdAt         DateTime          @default(now()) @map("created_at")
+
+  company  Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  @@index([companyId])
+  @@index([companyId, createdAt])
+  @@index([customerId])
+  @@map("whatsapp_messages")
+}
+
+/// Registro de auditoria para eventos críticos do sistema. companyId nulo =
+/// ação de nível de plataforma (feita pelo SUPERADMIN, ex: criar empresa).
+model AuditLog {
+  id            String   @id @default(cuid())
+  companyId     String?  @map("company_id")
+  userId        String?  @map("user_id")
+  action        String
+  entityType    String   @map("entity_type")
+  entityId      String   @map("entity_id")
+  appointmentId String?  @map("appointment_id")
+  metadata      Json?
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  // SetNull (não Cascade): o log de auditoria deve sobreviver à exclusão da
+  // empresa/usuário que ele descreve — é justamente o registro que precisa
+  // persistir para fins de investigação/compliance mesmo depois disso.
+  company     Company?     @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  user        User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  appointment Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+
+  @@index([companyId])
+  @@index([userId])
+  @@index([entityType, entityId])
+  @@map("audit_logs")
+}
+
+// ---------------------------------------------------------------------------
+// System settings
+// ---------------------------------------------------------------------------
+
+/// Configurações por empresa (ex: nome do sistema exibido). Chaves de
+/// plataforma (usadas pelo SUPERADMIN) usam companyId nulo.
+model SystemSetting {
+  id        String   @id @default(cuid())
+  companyId String?  @map("company_id")
+  key       String
+  value     String
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  company Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, key])
+  @@map("system_settings")
+}

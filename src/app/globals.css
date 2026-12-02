@@ -1,0 +1,445 @@
+@import "tailwindcss";
+
+/*
+  Identidade IDNails: preto profundo (#080B0B) como base, branco suave
+  (#F5F5F5) para tipografia e vermelho (#E11D24) como cor de marca — sobre
+  superfícies em cinza escuro (#1F1F1F e derivados). Estilo visual: premium,
+  minimalista, com vidro discreto e bordas sutis.
+
+  Convenção das cores: `secondary*` = cor de MARCA (vermelho; botões,
+  navegação ativa, foco, links). `accent*` = INFORMAÇÃO (azul; status
+  "confirmado" na agenda etc.) — mantido azul de propósito, porque carrega
+  significado em telas funcionais. `success/warning/danger` idem.
+
+  Variáveis de superfície (--surface-*, --border-glass) são a única fonte
+  de verdade para bordas e preenchimentos sutis — os componentes usam
+  `border` puro (cor herdada da regra `* { border-color }` abaixo) e
+  `bg-[var(--surface-subtle)]` em vez de opacidades de branco/preto
+  fixas, para que trocar de tema exija editar só este arquivo.
+*/
+:root {
+  --background: #080b0b;
+  --background-elevated: #121515;
+  --foreground: #f5f5f5;
+  --foreground-muted: #9ea4a4;
+
+  --primary: #f5f5f5;
+  --primary-light: #ffffff;
+  --primary-dark: #c9cccc;
+
+  /* Marca IDNails. --secondary-dark é o fundo de botão sólido (texto
+     branco sobre ele fecha >= 4.5:1, mesmo com hover:brightness-110);
+     --secondary-light é a versão para TEXTO sobre fundo escuro. */
+  --secondary: #e11d24;
+  --secondary-light: #ff5a55;
+  --secondary-dark: #d81b22;
+
+  --accent: #3b82f6;
+  --accent-light: #60a5fa;
+  /* Só pra fundo de botão (accent/destructive) — --accent e --danger
+     continuam calibrados pra uso como TEXTO; texto branco sobre eles não
+     bate 4.5:1 (auditoria de contraste da F8), então botões sólidos usam
+     --accent-dark/--danger-button, mais escuros, em vez do gradiente
+     anterior (from-accent-light to-accent), que também não fechava
+     contraste em nenhum dos dois tons. Mesmo valor nos dois temas — só
+     redefinido aqui porque é onde os outros tokens de cor moram. */
+  --accent-dark: #1d4ed8;
+  --danger-button: #dc2626;
+
+  --surface-glass: rgba(245, 245, 245, 0.04);
+  --surface-glass-hover: rgba(245, 245, 245, 0.07);
+  --surface-subtle: rgba(245, 245, 245, 0.03);
+  --surface-subtle-hover: rgba(245, 245, 245, 0.065);
+  --border-glass: rgba(245, 245, 245, 0.09);
+  /* Realce de borda (hover/foco) e superfície elevada em cinza #1F1F1F. */
+  --border-strong: rgba(245, 245, 245, 0.18);
+  --surface-raised: #1f1f1f;
+  /* Brilho de marca (sombra de botão/item ativo). */
+  --brand-glow: rgba(225, 29, 36, 0.28);
+
+  --success: #34d399;
+  --warning: #fbbf24;
+  --danger: #f87171;
+
+  /* Fundo tingido dos Badge (texto sólido da própria cor sobre uma versão
+     translúcida dela). --badge-danger-bg intencionalmente usa a MESMA cor
+     de --danger neste tema (só existe como token separado porque no claro
+     as duas precisam de opacidades bem diferentes — ver bloco do tema
+     claro logo abaixo). */
+  --badge-secondary-bg: rgba(225, 29, 36, 0.14);
+  --badge-accent-bg: rgba(59, 130, 246, 0.15);
+  --badge-success-bg: rgba(52, 211, 153, 0.15);
+  --badge-warning-bg: rgba(251, 191, 36, 0.15);
+  --badge-danger-bg: rgba(248, 113, 113, 0.15);
+
+  /*
+    Elevação: 2 níveis, cada um só a sombra — a superfície (opaca/vidro) é
+    decidida por quem usa (.glass, .glass-solid, .glass-strong). Nível 1 é
+    o padrão pra qualquer painel/card; nível 2 é reservado pra conteúdo que
+    flutua sobre a interface (modal, dropdown, command palette).
+  */
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.28);
+  --shadow-2: 0 2px 4px rgba(0, 0, 0, 0.45), 0 18px 48px rgba(0, 0, 0, 0.5);
+
+  /*
+    Movimento: uma curva só (padrão de saída rápida, entrada suave) e duas
+    durações — rápida pra feedback de cor/borda (hover, focus), base pra
+    qualquer coisa que se move/aparece (elevação no hover, abrir modal).
+    Acima de 250ms começa a parecer lento num painel de gestão.
+  */
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --duration-fast: 150ms;
+  --duration-base: 250ms;
+
+  /*
+    Raio: sem token próprio — a escala padrão do Tailwind já cobre bem e é
+    usada de forma consistente: rounded-lg (controles pequenos: badge de
+    status inline), rounded-xl (controles: Button, Input, Select,
+    Textarea), rounded-2xl (contêineres: Card, Table), rounded-full
+    (pills: Badge, avatar, Progress). Manter essa convenção em vez de
+    introduzir uma escala paralela.
+  */
+}
+
+/*
+  Modo claro — ativado via [data-theme="light"] no <html> (alternado pelo
+  ThemeToggle, persistido em localStorage; ver theme-provider.tsx). Não
+  segue prefers-color-scheme automaticamente: o padrão do produto é o
+  "Dark Luxury" acima, claro é uma escolha explícita do usuário.
+
+  --secondary-light, --accent-light, --success, --warning e --danger são
+  reescritos aqui (não só o fundo/superfícies) porque são usados como COR
+  DE TEXTO em várias telas (links, badges, mensagens de erro/sucesso) —
+  os tons vívidos do tema escuro não têm contraste suficiente sobre fundo
+  claro; aqui usamos tons mais saturados/escuros da mesma família de cor.
+*/
+:root[data-theme="light"] {
+  --background: #f5f5f5;
+  --background-elevated: #ffffff;
+  --foreground: #080b0b;
+  --foreground-muted: #596060;
+
+  --primary: #080b0b;
+  --primary-light: #1f1f1f;
+  --primary-dark: #000000;
+
+  /* #0284c7 (rec original) dava só 4.10:1 sobre branco em texto de link
+     (ex: "Ver perfil") — abaixo do mínimo AA de 4.5:1. Escurecido um pouco
+     mais pra 5.17:1, confirmado via auditoria de contraste automatizada. */
+  /* Vermelho de marca como TEXTO sobre fundo claro: #c8161d = 5.8:1 sobre
+     branco (o #e11d24 puro só dá 4.8:1 e cai abaixo de AA sobre #f5f5f5). */
+  --secondary-light: #c8161d;
+  --accent-light: #2563eb;
+
+  /* No claro o cartão é mais BRANCO que o fundo (elevação), não mais cinza. */
+  --surface-glass: rgba(255, 255, 255, 0.78);
+  --surface-glass-hover: rgba(255, 255, 255, 0.95);
+  --surface-subtle: rgba(8, 11, 11, 0.026);
+  --surface-subtle-hover: rgba(8, 11, 11, 0.05);
+  --border-glass: rgba(8, 11, 11, 0.1);
+  --border-strong: rgba(8, 11, 11, 0.2);
+  --surface-raised: #ffffff;
+  --brand-glow: rgba(225, 29, 36, 0.2);
+
+  /* #059669/#b45309/#dc2626 (tons originais) passavam como link/texto
+     isolado mas falhavam quando usados como fundo tingido de Badge (~3:1,
+     abaixo do mínimo AA de 4.5:1) — escurecidos mais, confirmado via
+     auditoria de contraste automatizada (mesmo processo que já tinha
+     corrigido --secondary-light nesta sessão). */
+  --success: #047857;
+  --warning: #92400e;
+  --danger: #b91c1c;
+
+  /* Fundo tingido dos Badge no claro: opacidade bem menor que no escuro
+     (3% em vez de 15%) — sobre um fundo quase-branco, a mesma opacidade do
+     escuro deixa o texto colorido perto demais do próprio fundo tingido
+     (falha de contraste confirmada na auditoria; ver --success/--warning/
+     --danger acima, que sozinhos já não bastavam). Cores-base (secondary/
+     accent) não mudam entre temas, só a opacidade do tingimento. */
+  --badge-secondary-bg: rgba(225, 29, 36, 0.05);
+  --badge-accent-bg: rgba(59, 130, 246, 0.03);
+  --badge-success-bg: rgba(4, 120, 87, 0.03);
+  --badge-warning-bg: rgba(146, 64, 14, 0.03);
+  --badge-danger-bg: rgba(185, 28, 28, 0.03);
+
+  /* Mesma ideia de 2 níveis do escuro, mas bem mais leve — sobre fundo
+     claro, a opacidade que dá profundidade no escuro vira mancha cinza
+     pesada em vez de sombra sutil. */
+  --shadow-1: 0 1px 2px rgba(8, 11, 11, 0.05), 0 6px 20px rgba(8, 11, 11, 0.06);
+  --shadow-2: 0 2px 4px rgba(8, 11, 11, 0.06), 0 14px 36px rgba(8, 11, 11, 0.12);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-background-elevated: var(--background-elevated);
+  --color-foreground: var(--foreground);
+  --color-foreground-muted: var(--foreground-muted);
+
+  --color-primary: var(--primary);
+  --color-primary-light: var(--primary-light);
+  --color-primary-dark: var(--primary-dark);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-light: var(--secondary-light);
+  --color-secondary-dark: var(--secondary-dark);
+
+  --color-accent: var(--accent);
+  --color-accent-light: var(--accent-light);
+  --color-accent-dark: var(--accent-dark);
+  --color-danger-button: var(--danger-button);
+
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+
+  --font-sans: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono);
+}
+
+* {
+  border-color: var(--border-glass);
+}
+
+html {
+  color-scheme: dark;
+}
+
+html[data-theme="light"] {
+  color-scheme: light;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  min-height: 100dvh;
+  position: relative;
+}
+
+/* Camada 1 + 2: fundo preto profundo com luzes azuis difusas (dark luxury) */
+.app-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--background);
+}
+
+.app-backdrop::before,
+.app-backdrop::after {
+  content: "";
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(160px);
+  opacity: 0.08;
+}
+
+.app-backdrop::before {
+  width: 640px;
+  height: 640px;
+  top: -240px;
+  right: -180px;
+  background: radial-gradient(circle, var(--secondary) 0%, transparent 70%);
+}
+
+.app-backdrop::after {
+  width: 580px;
+  height: 580px;
+  bottom: -220px;
+  left: -180px;
+  background: radial-gradient(circle, var(--secondary-dark) 0%, transparent 70%);
+  opacity: 0.05;
+}
+
+/* No claro os mesmos brilhos ficam bem mais discretos — sobre fundo
+   escuro eles dão profundidade; sobre fundo claro, opacidade alta vira
+   mancha colorida em vez de textura sutil. */
+[data-theme="light"] .app-backdrop::before {
+  opacity: 0.05;
+}
+
+[data-theme="light"] .app-backdrop::after {
+  opacity: 0.03;
+}
+
+/* Camada 3: cards e componentes de vidro translúcido */
+.glass {
+  background: var(--surface-glass);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border-glass);
+  box-shadow: var(--shadow-1);
+}
+
+.glass-hover {
+  transition: background-color var(--duration-base) var(--ease-standard),
+    border-color var(--duration-base) var(--ease-standard),
+    transform var(--duration-base) var(--ease-standard);
+}
+
+.glass-hover:hover {
+  background: var(--surface-glass-hover);
+  border-color: var(--border-strong);
+}
+
+.glass-strong {
+  background: linear-gradient(180deg, rgba(245, 245, 245, 0.07), rgba(245, 245, 245, 0.025));
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid var(--border-glass);
+  box-shadow: var(--shadow-2);
+}
+
+/* Realce de borda no hover é pensado pra flutuar sobre um fundo escuro —
+   sobre fundo claro precisa de bem menos peso, senão vira uma linha
+   pesada em vez de um destaque sutil. A sombra (--shadow-1/--shadow-2) já
+   é resolvida pelo token, então esta regra só cuida da borda. */
+[data-theme="light"] .glass-strong {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.75));
+}
+
+/*
+  Estado ativo de controles segmentados (Calendário/Lista, Dia/Semana/Mês,
+  períodos do dashboard, abas do PDV): superfície neutra elevada em vez de
+  um bloco vermelho sólido — o vermelho fica reservado às ações primárias,
+  ao item ativo da navegação e ao "hoje".
+*/
+.seg-active {
+  background: var(--surface-raised);
+  color: var(--foreground);
+  box-shadow: inset 0 0 0 1px var(--border-strong), 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+/*
+  Mesma linguagem visual do .glass (borda, cantos, sombra), mas com fundo
+  OPACO e sem backdrop-filter — para Cards que envolvem um elemento com
+  rolagem própria (ex: `<Table>`, que tem overflow-x-auto). Um ancestral
+  com backdrop-filter contendo um descendente com overflow é um bug
+  conhecido do WebKit/iOS Safari: o card inteiro (não só o blur) some no
+  celular, como se fosse transparente. Ver Card `variant="solid"`.
+*/
+.glass-solid {
+  background: var(--background-elevated);
+  border: 1px solid var(--border-glass);
+  box-shadow: var(--shadow-1);
+}
+
+/* Entrada de overlays (modal da busca global, drawer mobile do menu) — usa
+   as mesmas duração/curva padronizadas na F0, sempre <= --duration-base.
+   Sob prefers-reduced-motion a transformação some e o elemento só aparece,
+   sem qualquer animação. */
+@keyframes overlay-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes modal-scale-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}
+
+@keyframes drawer-slide-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+.anim-overlay-in {
+  animation: overlay-fade-in var(--duration-base) var(--ease-standard);
+}
+
+.anim-modal-in {
+  animation: modal-scale-in var(--duration-base) var(--ease-standard);
+}
+
+.anim-drawer-in {
+  animation: drawer-slide-in var(--duration-base) var(--ease-standard);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-overlay-in,
+  .anim-modal-in,
+  .anim-drawer-in {
+    animation: none;
+  }
+}
+
+/*
+  Identidade visual da landing page comercial (/sistema) — preto + branco +
+  vermelho, escopada pela classe .ic-landing pra nunca vazar pros tokens
+  usados no painel operacional (que continua "Dark Luxury" azul). Segue o
+  MESMO alternador de tema do resto do app ([data-theme="light"] no
+  <html>, ver ThemeToggle/ThemeProvider) — dark é o padrão/identidade
+  principal da marca, claro é a variante dos dois blocos abaixo.
+*/
+.ic-landing {
+  --ic-bg: #080b0b;
+  --ic-bg-elevated: #121515;
+  --ic-card: #1f1f1f;
+  --ic-card-hover: #262626;
+  --ic-border: rgba(245, 245, 245, 0.1);
+  --ic-border-strong: rgba(245, 245, 245, 0.18);
+  --ic-red: #e11d24;
+  --ic-red-light: #ff4b46;
+  --ic-red-dark: #9f1319;
+  --ic-white: #f5f5f5;
+  --ic-muted: #9a9a9a;
+  --ic-muted-dark: #6b6b6b;
+  /* Tingimento sutil sobre o fundo (badges, hover de menu) — token em vez
+     de bg-white/5 fixo, que ficaria invisível no tema claro. */
+  --ic-overlay: rgba(245, 245, 245, 0.04);
+
+  background: var(--ic-bg);
+  color: var(--ic-white);
+}
+
+[data-theme="light"] .ic-landing {
+  --ic-bg: #ffffff;
+  --ic-bg-elevated: #f7f7f7;
+  --ic-card: #f4f4f4;
+  --ic-card-hover: #ebebeb;
+  --ic-border: rgba(8, 9, 10, 0.1);
+  --ic-border-strong: rgba(8, 9, 10, 0.16);
+  --ic-white: #0f1012;
+  --ic-muted: #5b5b5b;
+  --ic-muted-dark: #9a9a9a;
+  --ic-overlay: rgba(8, 9, 10, 0.035);
+}
+
+/* Flutuação discreta e contínua dos mockups do produto no hero (tela do
+   dashboard + celular) — cada um com timing levemente diferente pra não
+   parecerem sincronizados. Desligada sob prefers-reduced-motion. */
+@keyframes ic-float-screen {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-14px); }
+}
+@keyframes ic-float-phone {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-10px) rotate(-1.5deg); }
+}
+.ic-anim-float-screen { animation: ic-float-screen 6s ease-in-out infinite; }
+.ic-anim-float-phone { animation: ic-float-phone 5s ease-in-out infinite; animation-delay: 0.3s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ic-anim-float-screen,
+  .ic-anim-float-phone {
+    animation: none;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background-color: rgba(245, 245, 245, 0.16);
+  border-radius: 999px;
+}
+[data-theme="light"] ::-webkit-scrollbar-thumb {
+  background-color: rgba(8, 11, 11, 0.2);
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
