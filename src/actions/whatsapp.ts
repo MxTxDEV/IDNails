@@ -10,16 +10,16 @@ import {
   logoutEvolutionInstance,
 } from "@/lib/whatsapp/evolution-client";
 
-function requireEvolutionConfig(companyId: string) {
-  const config = getEvolutionConfig(companyId);
-  if (!config) throw new Error("Integração do WhatsApp não está configurada nas variáveis de ambiente.");
+async function requireEvolutionConfig(companyId: string) {
+  const config = await getEvolutionConfig(companyId);
+  if (!config) throw new Error("A integração do WhatsApp ainda não foi configurada pela administração da plataforma.");
   return config;
 }
 
 export async function getWhatsappQrCodeAction(): Promise<ActionResult<{ base64: string }>> {
   try {
     const user = await requireAdminOnly();
-    const config = requireEvolutionConfig(user.companyId);
+    const config = await requireEvolutionConfig(user.companyId);
 
     const result = await getEvolutionQrCode(config);
     if ("error" in result) return actionError(new Error(result.error));
@@ -32,7 +32,7 @@ export async function getWhatsappQrCodeAction(): Promise<ActionResult<{ base64: 
 export async function getWhatsappConnectionStateAction(): Promise<ActionResult<{ connected: boolean; phone?: string }>> {
   try {
     const user = await requireAdminOnly();
-    const config = requireEvolutionConfig(user.companyId);
+    const config = await requireEvolutionConfig(user.companyId);
 
     const state = await getEvolutionConnectionState(config);
     const connected = state === "open";
@@ -46,7 +46,7 @@ export async function getWhatsappConnectionStateAction(): Promise<ActionResult<{
 export async function disconnectWhatsappAction(): Promise<ActionResult> {
   try {
     const user = await requireAdminOnly();
-    const config = requireEvolutionConfig(user.companyId);
+    const config = await requireEvolutionConfig(user.companyId);
 
     const result = await logoutEvolutionInstance(config);
     if ("error" in result) return actionError(new Error(result.error));

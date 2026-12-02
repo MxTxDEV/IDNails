@@ -4,7 +4,7 @@ import { prisma } from "../src/lib/prisma";
 runSeed()
   .then((result) => {
     if (result.credentials.superAdmin) {
-      console.log(`Super Admin criado: ${result.credentials.superAdmin.email} / senha: ${result.credentials.superAdmin.password}`);
+      console.log(`Super Admin criado: ${result.credentials.superAdmin.email}`);
     } else {
       console.log("Super Admin já existia — senha não alterada.");
     }

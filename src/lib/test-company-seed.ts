@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { runDemoSeed } from "@/lib/demo-seed";
-import { resolveSeedPassword } from "@/lib/seed-credentials";
+import { generateSeedPassword } from "@/lib/seed-credentials";
 
 /**
  * Cria uma empresa de TESTE completa (idempotente via upsert): admin, 3
@@ -14,9 +14,7 @@ import { resolveSeedPassword } from "@/lib/seed-credentials";
  *
  * Útil para explorar dashboard, calendário, financeiro e relatórios com
  * dados realistas sem mexer na empresa real (IDNails Demo). Usado
- * pelo script `db:seed:test-company` e pela rota `/api/system/seed`
- * (`?mode=test-company`) — a mesma rota HTTP usada para popular produção
- * quando não há acesso a terminal no servidor.
+ * pelo script `db:seed:test-company`.
  */
 export async function runTestCompanySeed() {
   const company = await prisma.company.upsert({
@@ -33,7 +31,7 @@ export async function runTestCompanySeed() {
 
   const testAdminEmail = "teste@nailpro.com";
   const adminExisted = !!(await prisma.user.findUnique({ where: { email: testAdminEmail }, select: { id: true } }));
-  const { password: sharedPassword } = resolveSeedPassword("SEED_TEST_COMPANY_PASSWORD");
+  const sharedPassword = generateSeedPassword();
   const passwordHash = await bcrypt.hash(sharedPassword, 12);
 
   await prisma.user.upsert({

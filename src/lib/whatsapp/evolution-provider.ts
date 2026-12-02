@@ -2,9 +2,8 @@ import type { WhatsAppProvider, WhatsappSendResult } from "./types";
 import { describeFetchError } from "./evolution-client";
 
 /**
- * Adapter para o Evolution API (self-hosted, baseado em Baileys). Requer
- * EVOLUTION_API_URL, EVOLUTION_API_KEY e EVOLUTION_INSTANCE configurados via
- * variáveis de ambiente. A conexão do número (leitura do QR code) é feita na
+ * Adapter para o Evolution API (self-hosted, baseado em Baileys). A URL e a chave
+ * vêm da configuração da plataforma (/superadmin/whatsapp). A conexão do número (leitura do QR code) é feita na
  * tela /admin/whatsapp — ver `evolution-client.ts`.
  */
 export class EvolutionApiWhatsAppProvider implements WhatsAppProvider {

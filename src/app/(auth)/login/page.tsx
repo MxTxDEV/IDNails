@@ -23,10 +23,10 @@ export default async function LoginPage() {
   const adminCount = await prisma.user.count({ where: { role: "ADMIN" } });
   if (adminCount === 0) {
     const result = await runSeed();
-    // Só existe esse instante para capturar a senha gerada — depois só o hash
+    // Só existe esse instante para capturar a senha gerada das contas demo — depois só o hash
     // fica salvo. Vai para o log do servidor (Coolify/VPS), nunca pro cliente.
     if (result.credentials.superAdmin) {
-      console.log(`[seed] Super Admin criado: ${result.credentials.superAdmin.email} / senha: ${result.credentials.superAdmin.password}`);
+      console.log(`[seed] Super Admin criado: ${result.credentials.superAdmin.email}`);
     }
     if (result.credentials.companyAccounts) {
       console.log(

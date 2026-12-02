@@ -19,7 +19,7 @@ vermelho, com dourado como acento). A logo e os ícones atuais são provisórios
 - **Auth admin/profissional**: sessão via cookie httpOnly assinado (JWT/jose) + bcrypt
 - **Auth cliente**: WhatsApp + código OTP (mock em desenvolvimento)
 - **WhatsApp**: camada de abstração (`WhatsAppProvider`) com adapter mock
-  para desenvolvimento e adapter para a Meta WhatsApp Cloud API — troque de
+  para desenvolvimento e adapter para o Evolution API — troque de
   fornecedor sem alterar o restante da aplicação
 - **Validação**: Zod
 
@@ -27,7 +27,7 @@ vermelho, com dourado como acento). A logo e os ícones atuais são provisórios
 
 ```bash
 pnpm install
-cp .env.example .env   # ajuste DATABASE_URL, AUTH_SECRET e (opcional) WhatsApp
+cp .env.example .env   # ajuste DATABASE_URL, DIRECT_DATABASE_URL e AUTH_SECRET
 pnpm exec prisma migrate dev
 pnpm run db:seed       # cria admin, profissionais Marcos/Arthur e serviços iniciais
 pnpm run dev
@@ -36,7 +36,8 @@ pnpm run dev
 Acesse `http://localhost:3000`:
 
 - **Painel administrativo** (`/login`, empresa IDNails Demo): `demo@nailpro.com` / `nailpro123`
-- **SuperAdmin** (`/login`, plataforma): `admin@nailpro.com` / `nailpro123@`
+- **SuperAdmin** (`/login`, plataforma): `italoplaylist@gmail.com` — criado sozinho na subida do
+  servidor; a senha inicial é a combinada com o dono do projeto (troque no primeiro acesso)
 - **Portal do cliente** (`/portal/login`): informe um WhatsApp; em
   desenvolvimento o código OTP é sempre `123456` (nenhuma mensagem real é
   enviada — veja a seção WhatsApp abaixo)
@@ -82,17 +83,12 @@ src/app/portal/                 portal do cliente: login por WhatsApp+OTP,
 
 ## Sobre a integração com WhatsApp
 
-Em desenvolvimento, todas as mensagens usam o `MockWhatsAppProvider`
+Sem integração configurada, todas as mensagens usam o `MockWhatsAppProvider`
 (apenas loga no console e registra em `whatsapp_messages`, visível em
-`/admin/whatsapp`). Para produção, configure:
-
-```
-WHATSAPP_PROVIDER="cloud_api"
-WHATSAPP_API_URL="..."
-WHATSAPP_API_KEY="..."
-WHATSAPP_PHONE_NUMBER_ID="..."
-STUDIO_WHATSAPP_NUMBER="+5500000000000"
-```
+`/admin/whatsapp`). Para envio real, o Super Admin informa a URL e a chave de API
+do servidor Evolution API em `/superadmin/whatsapp` (guardadas no banco; a chave
+cifrada com o `AUTH_SECRET`) e cada empresa conecta seu número lendo o QR code em
+`/admin/whatsapp`. Nada disso usa variáveis de ambiente.
 
 Nenhuma credencial é exposta no frontend; tudo passa por Server Actions.
 Para outro provedor (Twilio, Evolution API), implemente a interface

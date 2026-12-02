@@ -18,16 +18,13 @@ Sem pooler, as duas podem ter o mesmo valor.
 | Variável | Obrigatória | Observação |
 |---|---|---|
 | `DATABASE_URL`, `DIRECT_DATABASE_URL` | sim | Também como Build Variable |
-| `AUTH_SECRET` | sim | Segredo longo e aleatório (`openssl rand -hex 32`) |
+| `AUTH_SECRET` | sim | Segredo longo e aleatório (`openssl rand -hex 32`). Também cifra a chave do WhatsApp salva no banco: trocá-lo exige informar a chave de novo |
 | `APP_URL` | sim | URL pública, sem barra no final (usada nos links de WhatsApp) |
 | `UPLOAD_DIR` | sim | `/app/uploads` |
-| `CRON_SECRET` | recomendada | Protege as rotas `/api/system/cron/*` |
-| `SEED_SECRET` | opcional | Só para popular o banco por HTTP |
-| `SUPERADMIN_PASSWORD` | opcional | Em branco, o seed gera uma senha aleatória e mostra uma vez |
-| `WHATSAPP_PROVIDER` | sim | `mock`, `evolution` ou `cloud_api` (escolha do IDNails: não documentada) |
-| `EVOLUTION_API_URL`, `EVOLUTION_API_KEY`, `EVOLUTION_INSTANCE` | se `evolution` | |
-| `WHATSAPP_API_URL`, `WHATSAPP_API_KEY`, `WHATSAPP_PHONE_NUMBER_ID` | se `cloud_api` | |
-| `STUDIO_WHATSAPP_NUMBER` | opcional | Recebe alertas internos de novos agendamentos |
+
+Nada além disso é configurado por variável de ambiente: o agendador de lembretes liga sozinho em
+produção, a conta Super Admin é criada na subida do servidor e o WhatsApp é configurado pelo painel
+(passo 6).
 
 ## 4. Volume persistente
 Monte um volume em `/app/uploads`. Sem ele, as logos enviadas somem a cada deploy.
@@ -36,16 +33,13 @@ Monte um volume em `/app/uploads`. Sem ele, as logos enviadas somem a cada deplo
 O Dockerfile limita o heap do Node em 1536 MB. Com menos de ~2 GB livres, o build
 pode ser morto pelo kernel (o Coolify mostra "exit code 255").
 
-## 6. Primeiro acesso
-A imagem final (standalone) não traz o `tsx`, então o seed roda por HTTP:
+## 6. Primeiro acesso e WhatsApp
+Ao subir, o servidor cria sozinho a conta Super Admin (`italoplaylist@gmail.com`) — não há seed a
+rodar. **Troque a senha logo no primeiro acesso** (Super Admins → redefinir senha).
 
-```bash
-curl -X POST "https://SEU-DOMINIO/api/system/seed" -H "x-seed-secret: $SEED_SECRET"
-```
-
-Cria o SuperAdmin (`admin@nailpro.com`) e a empresa `IDNails Demo`. As senhas geradas
-aparecem na resposta uma única vez. Para dados de demonstração, use `?mode=demo`.
-Em produção real, depois remova `SEED_SECRET`.
+Para ativar o envio real de WhatsApp, entre como Super Admin em **WhatsApp** (menu da plataforma) e
+informe a URL e a chave de API do seu servidor Evolution API. Depois, cada empresa conecta o próprio
+número lendo o QR code na tela **WhatsApp** do painel dela. Sem isso, as mensagens são só simuladas.
 
 ## 7. Domínio
 Aponte o domínio no Coolify e atualize `APP_URL` para a URL final.

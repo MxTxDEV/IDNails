@@ -122,11 +122,8 @@ export default async function WhatsappSettingsPage({ searchParams }: { searchPar
       {status.configuredKind !== "evolution" && !status.connected && (
         <Card>
           <CardContent className="text-sm text-foreground-muted">
-            Nenhum provedor real de WhatsApp está configurado. Defina{" "}
-            <code className="rounded bg-[var(--surface-subtle)] px-1">WHATSAPP_PROVIDER=evolution</code> (ou{" "}
-            <code className="rounded bg-[var(--surface-subtle)] px-1">cloud_api</code>) e as credenciais
-            correspondentes nas variáveis de ambiente para ativar o envio real. Enquanto isso, todas as mensagens são
-            simuladas e registradas normalmente abaixo.
+            O envio real de WhatsApp ainda não foi ativado pela administração da plataforma. Enquanto isso, todas as
+            mensagens são simuladas e registradas normalmente abaixo.
           </CardContent>
         </Card>
       )}

@@ -1,4 +1,5 @@
 import "server-only";
+import { getPlatformSecret, getPlatformSetting, PLATFORM_KEYS } from "@/lib/platform-settings";
 
 export type EvolutionConfig = {
   apiUrl: string;
@@ -22,24 +23,19 @@ export function describeFetchError(error: unknown): string {
 }
 
 /**
- * Lê a configuração do Evolution API para uma empresa. `EVOLUTION_API_URL` e
- * `EVOLUTION_API_KEY` são globais (é um único servidor Evolution self-hosted
- * atendendo todas as empresas), mas cada empresa tem sua própria instância
- * (sessão/número do WhatsApp) nele — nomeada a partir do `companyId`, para
- * que conectar o número de uma empresa nunca afete o de outra.
- *
- * A empresa seed original ("company_default", IDNails Demo) é a
- * exceção: continua usando o nome fixo de `EVOLUTION_INSTANCE`, se definido,
- * para não perder a conexão com o número que ela já tinha pareado antes
- * desta mudança passar a isolar por empresa.
+ * Lê a configuração do Evolution API para uma empresa. URL e chave de API são globais (um único servidor
+ * Evolution self-hosted atende todas as empresas) e ficam no banco, editadas pelo SUPERADMIN em
+ * /superadmin/whatsapp. Cada empresa tem sua própria instância (sessão/número do WhatsApp) nesse
+ * servidor — nomeada a partir do `companyId`, para que conectar o número de uma empresa nunca afete o
+ * de outra. Retorna null enquanto a integração não foi configurada.
  */
-export function getEvolutionConfig(companyId: string): EvolutionConfig | null {
-  const apiUrl = process.env.EVOLUTION_API_URL;
-  const apiKey = process.env.EVOLUTION_API_KEY;
+export async function getEvolutionConfig(companyId: string): Promise<EvolutionConfig | null> {
+  const [apiUrl, apiKey] = await Promise.all([
+    getPlatformSetting(PLATFORM_KEYS.evolutionApiUrl),
+    getPlatformSecret(PLATFORM_KEYS.evolutionApiKey),
+  ]);
   if (!apiUrl || !apiKey) return null;
-  const legacyInstance = companyId === "company_default" ? process.env.EVOLUTION_INSTANCE : undefined;
-  const instanceName = legacyInstance || `nailpro_${companyId}`;
-  return { apiUrl: apiUrl.replace(/\/$/, ""), apiKey, instanceName };
+  return { apiUrl: apiUrl.replace(/\/$/, ""), apiKey, instanceName: `nailpro_${companyId}` };
 }
 
 export type EvolutionConnectionState = "open" | "connecting" | "close" | "unknown";
