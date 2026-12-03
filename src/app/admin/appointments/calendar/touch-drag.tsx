@@ -109,6 +109,8 @@ export function useLongPressDrag(
     mouse = true,
     durationMin,
     ignoreSelector,
+    handleSelector,
+    longPress = true,
   }: {
     id: string;
     label: string;
@@ -120,6 +122,10 @@ export function useLongPressDrag(
     durationMin?: number;
     /** Partes do elemento que NÃO iniciam o arrastar (botões, bolinha de esticar). */
     ignoreSelector?: string;
+    /** Mãozinha: tocar nela já levanta e arrasta, sem precisar segurar. */
+    handleSelector?: string;
+    /** Segurar o corpo do item também arrasta (padrão). Desligado, só a mãozinha arrasta. */
+    longPress?: boolean;
   }
 ) {
   const dropRef = useRef(onDrop);
@@ -266,10 +272,18 @@ export function useLongPressDrag(
     }
 
     function onTouchStart(event: TouchEvent) {
-      if (event.touches.length !== 1 || ignored(event)) return cleanup();
+      if (event.touches.length !== 1) return cleanup();
+      const onHandle = Boolean(handleSelector && (event.target as Element).closest(handleSelector));
+      if (!onHandle && (!longPress || ignored(event))) return cleanup();
       const touch = event.touches[0];
       startX = lastX = touch.clientX;
       startY = lastY = touch.clientY;
+      if (onHandle) {
+        // Mãozinha: levanta já no toque. preventDefault impede de selecionar texto, rolar ou abrir o menu do toque longo.
+        if (event.cancelable) event.preventDefault();
+        activate();
+        return;
+      }
       timer = setTimeout(activate, LONG_PRESS_MS);
     }
 
@@ -288,7 +302,9 @@ export function useLongPressDrag(
 
     function onTouchEnd(event: TouchEvent) {
       const wasActive = active;
-      const hit = wasActive ? resolveHit(lastX, lastY, id, grabOffsetPx) : null;
+      // Encostou na mãozinha e soltou sem arrastar: não propõe nada.
+      const moved = Math.hypot(lastX - startX, lastY - startY) > MOVE_TOLERANCE_PX;
+      const hit = wasActive && moved ? resolveHit(lastX, lastY, id, grabOffsetPx) : null;
       cleanup();
       if (!wasActive) return;
       if (event.cancelable) event.preventDefault(); // não deixa virar clique em algum botão do card
@@ -331,7 +347,7 @@ export function useLongPressDrag(
     el.addEventListener("pointerdown", onPointerDown);
     el.addEventListener("pointerup", onPointerEnd);
     el.addEventListener("pointercancel", onPointerEnd);
-    el.addEventListener("touchstart", onTouchStart, { passive: true });
+    el.addEventListener("touchstart", onTouchStart, { passive: false });
     el.addEventListener("touchmove", onTouchMove, { passive: false });
     el.addEventListener("touchend", onTouchEnd, { passive: false });
     el.addEventListener("touchcancel", cleanup);
@@ -350,7 +366,7 @@ export function useLongPressDrag(
       el.removeEventListener("mousedown", onMouseDown);
       el.removeEventListener("contextmenu", onContextMenu);
     };
-  }, [ref, id, label, enabled, mouse, durationMin, ignoreSelector]);
+  }, [ref, id, label, enabled, mouse, durationMin, ignoreSelector, handleSelector, longPress]);
 }
 
 /** Envolve um card: ele vira origem do arrastar (segurar) e, ao mesmo tempo, alvo de troca. */

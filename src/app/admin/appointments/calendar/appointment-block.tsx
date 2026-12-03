@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BadgeCheck, Pencil, Repeat, StickyNote } from "lucide-react";
+import { BadgeCheck, Hand, Pencil, Repeat, StickyNote } from "lucide-react";
 import { toast } from "sonner";
 import { updateAppointmentNotesAction } from "@/actions/appointments";
 import { cn, formatCurrency } from "@/lib/utils";
@@ -112,7 +112,10 @@ export function AppointmentBlock({
     id: data.id,
     label: `${data.timeLabel} ${data.customerName}`,
     enabled: movable,
-    mouse: false, // o mouse já tem o arrastar nativo (mãozinha)
+    mouse: false, // o mouse já tem o arrastar nativo
+    // Só a mãozinha arrasta com o dedo: segurar o corpo do bloco no iPad vira seleção de texto.
+    longPress: false,
+    handleSelector: "[data-drag-handle]",
     durationMin: data.durationMin,
     ignoreSelector: 'button, a, [role="separator"]',
     onDrop: (_sourceId, target) => {
@@ -170,9 +173,11 @@ export function AppointmentBlock({
         {...handlers}
         {...(movable ? dropTargetProps({ kind: "swap", id: data.id, meta: dragSource }) : {})}
         draggable={movable && !resizing && confirmMin === null}
-        style={previewHeight !== null ? { ...style, height: previewHeight, zIndex: 30 } : style}
+        style={{ ...(previewHeight !== null ? { ...style, height: previewHeight, zIndex: 30 } : style), ...(movable ? { WebkitUserSelect: "none", userSelect: "none", WebkitTouchCallout: "none" } : {}) }}
         aria-label={`${data.timeLabel} — ${data.customerName}, ${data.statusLabel}`}
         title={movable ? "Arraste sobre outro cliente para trocar, ou para um horário livre para mudar" : undefined}
+        // Safari/iPad só respeita o prefixo: sem isso, tocar e segurar seleciona o texto do bloco.
+        data-selectable="false"
         className={cn(
           "group overflow-hidden rounded-lg border-l-[3px] px-2 py-1 text-left transition-all",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/60",
@@ -206,7 +211,7 @@ export function AppointmentBlock({
               onKeyDown={(event) => event.stopPropagation()}
               className={cn(
                 "ml-auto flex shrink-0 items-center gap-0.5 rounded pl-1 font-bold tabular-nums text-success hover:bg-success/15 hover:underline",
-                canResize && dense && "mr-6"
+                movable && dense && (canResize ? "mr-[4.5rem]" : "mr-9")
               )}
               title="Valor pago — clique para alterar"
             >
@@ -227,7 +232,25 @@ export function AppointmentBlock({
           </p>
         )}
         {endLabel && (
-          <span className="pointer-events-none absolute bottom-1 right-9 rounded bg-secondary-dark px-1 text-[10px] font-semibold text-white">até {endLabel}</span>
+          <span className="pointer-events-none absolute bottom-1 right-20 rounded bg-secondary-dark px-1 text-[10px] font-semibold text-white">até {endLabel}</span>
+        )}
+        {movable && (
+          <span
+            data-drag-handle
+            role="button"
+            tabIndex={-1}
+            aria-label="Toque e arraste para mudar o horário ou trocar com outro cliente"
+            title="Toque e arraste para mudar o horário"
+            draggable={false}
+            onClick={(event) => event.stopPropagation()}
+            onKeyDown={(event) => event.stopPropagation()}
+            className={cn(
+              "absolute bottom-0.5 z-10 flex h-7 w-7 cursor-grab touch-none select-none items-center justify-center rounded-full border border-secondary/40 bg-white text-secondary-dark shadow active:cursor-grabbing",
+              canResize ? "right-10" : "right-1"
+            )}
+          >
+            <Hand className="h-4 w-4" aria-hidden />
+          </span>
         )}
         {canResize && (
           <span
