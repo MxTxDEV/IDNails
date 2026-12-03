@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, MessageCircle } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
-import { ThemeToggle } from "@/components/theme-toggle";
 
 /**
  * Layout simples reusado pelas páginas institucionais (/sobre,
@@ -20,7 +19,6 @@ export function SimpleInfoPage({ title, children }: { title: string; children: R
           <BrandLogo height={24} />
         </Link>
         <div className="flex items-center gap-3">
-          <ThemeToggle className="text-[var(--ic-muted)] hover:bg-[var(--ic-overlay)] hover:text-[var(--ic-white)]" />
           <Link href="/sistema" className="flex items-center gap-1.5 text-sm text-[var(--ic-muted)] hover:text-[var(--ic-white)]">
             <ArrowLeft className="h-4 w-4" />
             Voltar

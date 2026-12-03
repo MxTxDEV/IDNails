@@ -1,16 +1,12 @@
 import Link from "next/link";
 import { CalendarClock, Wallet, MessageCircle, ArrowRight } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
 export default function LandingPage() {
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center px-4 py-16">
-      <div className="absolute right-4 top-4">
-        <ThemeToggle />
-      </div>
       <div className="mb-6">
         <BrandLogo height={64} />
       </div>

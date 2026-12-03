@@ -68,7 +68,7 @@ export async function runSeed() {
       tradeName: "IDNails Demo",
       slug: "idnails-demo",
       whatsapp: "+5500000000000",
-      logoUrl: "/logo-idnails-light.png",
+      logoUrl: "/logo-idnails-dark.png",
     },
   });
 

@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { SALES_WHATSAPP_URL } from "../whatsapp";
 
 const NAV_LINKS = [
@@ -47,7 +46,6 @@ export function Navbar() {
         </nav>
 
         <div className="hidden items-center gap-3 lg:flex">
-          <ThemeToggle className="text-[var(--ic-muted)] hover:bg-[var(--ic-overlay)] hover:text-[var(--ic-white)]" />
           <a
             href={SALES_WHATSAPP_URL}
             target="_blank"
@@ -59,7 +57,6 @@ export function Navbar() {
         </div>
 
         <div className="flex items-center gap-1 lg:hidden">
-          <ThemeToggle className="text-[var(--ic-muted)] hover:bg-[var(--ic-overlay)] hover:text-[var(--ic-white)]" />
           <button
             type="button"
             className="p-2 text-[var(--ic-white)]"

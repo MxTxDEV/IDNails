@@ -9,7 +9,6 @@ import { NotificationsBell, type BellNotification } from "./notifications-bell";
 import { CommandPalette } from "./command-palette";
 import { SkipLink } from "./skip-link";
 import { MobileBottomNav } from "./mobile-bottom-nav";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { logoutAction } from "@/actions/auth";
 import { stopImpersonationAction } from "@/actions/superadmin";
 
@@ -90,7 +89,6 @@ export function AdminShell({
           <div className="hidden flex-1 md:block" />
           <div className="flex items-center gap-3">
             <CommandPalette />
-            <ThemeToggle />
             <NotificationsBell notifications={notifications} unreadCount={unreadCount} />
             <div className="hidden items-center gap-2 sm:flex">
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-secondary to-secondary-dark text-xs font-semibold text-white">

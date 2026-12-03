@@ -1,10 +1,10 @@
-import { CalendarClock, Users, Sparkles, Wallet, ShoppingCart, BarChart3, Target, Bell } from "lucide-react";
+import { CalendarClock, Users, UserCog, Wallet, ShoppingCart, BarChart3, Target, Bell } from "lucide-react";
 import { Reveal } from "@/app/admin/dashboard/components/reveal";
 
 const FEATURES = [
   { icon: CalendarClock, title: "Agendamento", desc: "Organize horários e facilite o agendamento dos clientes." },
   { icon: Users, title: "Clientes", desc: "Tenha histórico e informações dos seus clientes." },
-  { icon: Sparkles, title: "Profissionais", desc: "Acompanhe desempenho, agenda e produtividade." },
+  { icon: UserCog, title: "Profissionais", desc: "Acompanhe desempenho, agenda e produtividade." },
   { icon: Wallet, title: "Financeiro", desc: "Saiba quanto entra, quanto sai e quanto sua operação gera." },
   { icon: ShoppingCart, title: "PDV", desc: "Registre vendas e serviços diretamente no sistema." },
   { icon: BarChart3, title: "Relatórios", desc: "Transforme os dados da esmalteria em decisões." },

@@ -3,7 +3,8 @@
 import { shopNow } from "@/lib/shop-time";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, ChevronLeft, MessageCircle, Plus, Sparkles, X } from "lucide-react";
+import { Check, ChevronLeft, MessageCircle, Plus, X } from "lucide-react";
+import { NailPolish } from "@/components/icons/nail-polish";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -210,7 +211,7 @@ export function BookingWizard({ professionals, companySlug, whatsapp }: { profes
                   <Card className={`cursor-pointer ${checked ? "ring-2 ring-secondary" : ""}`}>
                     <CardContent className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <Sparkles className="h-4 w-4 text-secondary-light" />
+                        <NailPolish className="h-4 w-4 text-secondary-light" />
                         <div>
                           <p className="text-sm font-medium text-foreground">{s.name}</p>
                           <p className="text-xs text-foreground-muted">{formatDuration(s.durationMinutes)}</p>

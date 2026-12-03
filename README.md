@@ -4,8 +4,11 @@ Sistema completo de gestão para esmalterias: agendamento online com prevenção
 de conflitos, portal do cliente, comunicação por WhatsApp, financeiro
 (receitas, despesas, fluxo de caixa), metas e dashboard administrativo.
 
-Identidade visual em **glassmorphism premium**, herdada do iCortes (grafite/preto +
-vermelho, com dourado como acento). A logo e os ícones atuais são provisórios.
+Identidade visual: **tema único, claro** (fundo rosa-clarinho `#FFF5F8`, superfícies
+brancas, ameixa `#3A1D2B` no texto e rosa-escuro `#BE185D` como cor de marca). Não existe
+modo escuro. Os tokens ficam todos em `src/app/globals.css`. A logo e os ícones atuais
+(`public/logo-idnails-dark.png`, `public/icon-*.png`) são provisórios, só texto com uma gota
+de esmalte; substitua pelos arquivos finais mantendo os mesmos nomes.
 
 > Derivado do iCortes (gestão de barbearia): mesma arquitetura, com o vocabulário
 > trocado para esmalteria — "barbeiro" virou "profissional" e os serviços de demonstração

@@ -2,7 +2,6 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight, Store } from "lucide-react";
 import { listPublicCompanies } from "@/lib/data/public-companies";
 import { EmptyState } from "@/components/ui/empty-state";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { BrandLogo } from "@/components/brand-logo";
 import { CompanyCard } from "./company-card";
 import { AgendarFilters } from "./agendar-filters";
@@ -47,7 +46,6 @@ export default async function AgendarPage({ searchParams }: { searchParams: Prom
     <div className="min-h-screen">
       <header className="sticky top-0 z-10 flex items-center justify-between border-b bg-[var(--background)]/80 px-4 py-3 backdrop-blur-md sm:px-6">
         <BrandLogo height={28} />
-        <ThemeToggle />
       </header>
 
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">

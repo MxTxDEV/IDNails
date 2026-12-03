@@ -27,10 +27,10 @@ function makeRandom(seed: number) {
 }
 
 const SERVICES = [
-  { slug: "manicure", name: "Manicure", description: "Cuidado completo das unhas das mãos com esmaltação", price: 35, durationMinutes: 40 },
-  { slug: "pedicure", name: "Pedicure", description: "Cuidado completo das unhas dos pés com esmaltação", price: 40, durationMinutes: 50 },
-  { slug: "mao-e-pe", name: "Mão e Pé", description: "Manicure e pedicure no mesmo atendimento", price: 70, durationMinutes: 90 },
-  { slug: "esmaltacao-gel", name: "Esmaltação em Gel", description: "Esmalte em gel com maior durabilidade", price: 80, durationMinutes: 60 },
+  { slug: "banho-de-gel", name: "Banho de Gel", description: "Camada de gel para fortalecer a unha natural", price: 70, durationMinutes: 60 },
+  { slug: "francesinha", name: "Francesinha", description: "Esmaltação clássica com ponta branca", price: 45, durationMinutes: 40 },
+  { slug: "cutilagem", name: "Cutilagem", description: "Remoção de cutículas e lixamento", price: 25, durationMinutes: 20 },
+  { slug: "unha-postica", name: "Unha Postiça", description: "Aplicação de unhas postiças com acabamento", price: 60, durationMinutes: 50 },
   { slug: "alongamento-fibra", name: "Alongamento em Fibra", description: "Alongamento das unhas com fibra de vidro", price: 180, durationMinutes: 120 },
   { slug: "alongamento-gel", name: "Alongamento em Gel", description: "Alongamento das unhas com gel", price: 160, durationMinutes: 120 },
   { slug: "manutencao-alongamento", name: "Manutenção de Alongamento", description: "Manutenção das unhas alongadas", price: 110, durationMinutes: 90 },

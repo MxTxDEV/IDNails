@@ -1,35 +1,21 @@
 "use client";
 
-import { useTheme } from "@/components/theme-provider";
-
 /**
  * Recharts não lê custom properties CSS diretamente (SVG puro, sem
- * cascata) — os valores aqui espelham os tokens de src/app/globals.css
- * por tema. Se um token mudar lá, precisa espelhar aqui também.
+ * cascata) — os valores aqui espelham os tokens de src/app/globals.css.
+ * Se um token mudar lá, precisa espelhar aqui também.
  */
-const DARK = {
-  accent: "#ff5a55", // --secondary-light
-  axis: "#9ea4a4", // --foreground-muted
-  tooltipBg: "#121515", // --background-elevated
-  tooltipBorder: "rgba(245,245,245,0.09)", // --border-glass
-  tooltipText: "#f5f5f5", // --foreground
-  cursor: "rgba(245,245,245,0.14)",
-  categorical: ["#ff5a55", "#f5b83d", "#60a5fa", "#a3a8a8", "#34d399", "#c084fc"],
-};
-
-const LIGHT = {
-  accent: "#c8161d", // --secondary-light
-  axis: "#596060", // --foreground-muted
+const THEME = {
+  accent: "#be185d", // --secondary-light
+  axis: "#7a5468", // --foreground-muted
   tooltipBg: "#ffffff", // --background-elevated
-  tooltipBorder: "rgba(8,11,11,0.1)", // --border-glass
-  tooltipText: "#080b0b", // --foreground
-  cursor: "rgba(8,11,11,0.12)",
-  // mesma família de cor do escuro, um degrau mais saturado/escuro pra não
-  // lavar contra um card claro (mesmo motivo do ajuste em --secondary-light).
-  categorical: ["#c8161d", "#b45309", "#2563eb", "#525858", "#047857", "#7c3aed"],
+  tooltipBorder: "rgba(190,24,93,0.14)", // --border-glass
+  tooltipText: "#3a1d2b", // --foreground
+  cursor: "rgba(190,24,93,0.1)",
+  // rosa de marca primeiro; os demais distinguem séries sem lavar contra o card branco.
+  categorical: ["#be185d", "#b45309", "#0f766e", "#7c3aed", "#2563eb", "#b91c1c"],
 };
 
 export function useChartTheme() {
-  const { theme } = useTheme();
-  return theme === "light" ? LIGHT : DARK;
+  return THEME;
 }

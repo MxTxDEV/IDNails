@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { MapPin, Sparkles, Clock, Navigation, Tag } from "lucide-react";
+import { MapPin, Clock, Navigation, Tag } from "lucide-react";
+import { NailPolish } from "@/components/icons/nail-polish";
 import { CompanyLogo } from "@/components/company-logo";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -46,7 +47,7 @@ export function CompanyCard({ company }: { company: PublicCompanyCardData }) {
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-foreground-muted">
           <span className="flex items-center gap-1.5">
-            <Sparkles className="h-3.5 w-3.5 shrink-0" />
+            <NailPolish className="h-3.5 w-3.5 shrink-0" />
             {company.serviceCount} serviço{company.serviceCount === 1 ? "" : "s"}
           </span>
           {company.todayHoursLabel && (

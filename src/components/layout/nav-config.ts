@@ -1,9 +1,9 @@
 import type { LucideIcon } from "lucide-react";
+import { NailPolish } from "@/components/icons/nail-polish";
 import {
   LayoutDashboard,
   CalendarClock,
   Users,
-  Sparkles,
   UserCog,
   Wallet,
   TrendingUp,
@@ -47,7 +47,7 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
       { label: "Recorrências", href: "/admin/recurring-appointments", icon: Repeat },
       { label: "Clientes", href: "/admin/customers", icon: Users },
       { label: "Profissionais", href: "/admin/professionals", icon: UserCog },
-      { label: "Serviços", href: "/admin/services", icon: Sparkles },
+      { label: "Serviços", href: "/admin/services", icon: NailPolish },
       { label: "Produtos", href: "/admin/products", icon: Package },
     ],
   },

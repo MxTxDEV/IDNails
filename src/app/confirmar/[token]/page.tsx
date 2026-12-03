@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { CalendarClock, Sparkles, User } from "lucide-react";
+import { CalendarClock, User } from "lucide-react";
+import { NailPolish } from "@/components/icons/nail-polish";
 import { prisma } from "@/lib/prisma";
 import { shopNow } from "@/lib/shop-time";
 import { formatCurrency, formatDate, formatTime } from "@/lib/utils";
@@ -72,7 +73,7 @@ export default async function ConfirmAppointmentPage({ params }: { params: Promi
               <dd className="text-foreground">Profissional: {appt.professional.name}</dd>
             </div>
             <div className="flex items-start gap-3">
-              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-secondary-light" />
+              <NailPolish className="mt-0.5 h-4 w-4 shrink-0 text-secondary-light" />
               <dd className="text-foreground">
                 {appt.services.map((s) => s.serviceName).join(", ")}
                 <span className="block text-foreground-muted">{formatCurrency(appt.totalPrice.toString())}</span>

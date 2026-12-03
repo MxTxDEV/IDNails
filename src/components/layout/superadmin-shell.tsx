@@ -6,7 +6,6 @@ import { Menu, X, LogOut, ShieldCheck } from "lucide-react";
 import { SidebarNav } from "./sidebar-nav";
 import { SUPERADMIN_NAV_SECTIONS } from "./nav-config";
 import { SkipLink } from "./skip-link";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { logoutAction } from "@/actions/auth";
 
 export function SuperAdminShell({ children, userName }: { children: React.ReactNode; userName: string }) {
@@ -54,7 +53,6 @@ export function SuperAdminShell({ children, userName }: { children: React.ReactN
           </button>
           <div className="hidden flex-1 md:block" />
           <div className="flex items-center gap-3">
-            <ThemeToggle />
             <Link href="/" className="hidden text-sm text-foreground-muted hover:text-foreground sm:block">
               Ver site
             </Link>

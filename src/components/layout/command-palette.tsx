@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Search, User, Sparkles, UserCog, CornerDownLeft } from "lucide-react";
+import { Search, User, UserCog, CornerDownLeft } from "lucide-react";
+import { NailPolish } from "@/components/icons/nail-polish";
 import { globalSearchAction } from "@/actions/search";
 import type { SearchResult } from "@/lib/data/search";
 
 const TYPE_ICON: Record<SearchResult["type"], typeof User> = {
   customer: User,
-  service: Sparkles,
+  service: NailPolish,
   professional: UserCog,
 };
 

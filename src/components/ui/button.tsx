@@ -10,7 +10,7 @@ const buttonVariants = cva(
         default:
           "bg-secondary-dark text-white shadow-[0_4px_16px_var(--brand-glow)] hover:brightness-110 active:brightness-95",
         accent:
-          "bg-accent-dark text-white shadow-[0_4px_16px_rgba(29,78,216,0.25)] hover:brightness-110",
+          "bg-accent-dark text-white shadow-[0_4px_16px_rgba(15,118,110,0.25)] hover:brightness-110",
         secondary:
           "glass glass-hover text-foreground border-glass",
         outline:

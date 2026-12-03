@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Minus, Plus, Trash2, Sparkles, Package, CalendarClock, X } from "lucide-react";
+import { Minus, Plus, Trash2, Package, CalendarClock, X } from "lucide-react";
+import { NailPolish } from "@/components/icons/nail-polish";
 import { createSaleAction, cancelSaleAction } from "@/actions/pdv";
 import { formatCurrency, formatTime, cn } from "@/lib/utils";
 import { PAYMENT_METHOD_LABEL } from "@/lib/labels";
@@ -264,7 +265,7 @@ export function PdvClient({
                     catalogTab === "SERVICE" ? "seg-active" : "text-foreground-muted"
                   )}
                 >
-                  <Sparkles className="h-3.5 w-3.5" /> Serviços
+                  <NailPolish className="h-3.5 w-3.5" /> Serviços
                 </button>
                 <button
                   type="button"

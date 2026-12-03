@@ -1,5 +1,6 @@
+import { NailPolish } from "@/components/icons/nail-polish";
 import Link from "next/link";
-import { Sparkles } from "lucide-react";
+
 import { listServices } from "@/lib/data/services";
 import { createServiceAction, toggleServiceActiveAction } from "@/actions/services";
 import { formatCurrency, formatDuration } from "@/lib/utils";
@@ -26,7 +27,7 @@ export default async function ServicesPage() {
         <Card variant="solid" className="lg:col-span-2">
           {services.length === 0 ? (
             <EmptyState
-              icon={Sparkles}
+              icon={NailPolish}
               title="Nenhum serviço cadastrado"
               description="Use o formulário ao lado para cadastrar o primeiro serviço do catálogo."
             />

@@ -4,5 +4,5 @@
 -- ainda está sem logo (idempotente e não sobrescreve uma escolha do
 -- administrador feita depois deste deploy).
 UPDATE "companies"
-SET "logo_url" = '/logo-idnails-light.png'
+SET "logo_url" = '/logo-idnails-dark.png'
 WHERE "slug" = 'idnails-demo' AND "logo_url" IS NULL;

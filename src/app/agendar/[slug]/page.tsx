@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentCustomer } from "@/lib/customer-auth";
-import { MapPin, Sparkles, Users, Clock, CalendarPlus, CalendarCheck } from "lucide-react";
+import { MapPin, Users, Clock, CalendarPlus, CalendarCheck } from "lucide-react";
+import { NailPolish } from "@/components/icons/nail-polish";
 import { resolvePublicCompany } from "@/lib/data/public-companies";
 import { CompanyUnavailable } from "@/components/company-unavailable";
 import { CompanyLogo } from "@/components/company-logo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ThemeToggle } from "@/components/theme-toggle";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -62,7 +62,6 @@ export default async function CompanyBookingLandingPage({ params }: Props) {
         <Link href="/agendar" className="text-sm text-foreground-muted hover:text-foreground">
           ← Todas as esmalterias
         </Link>
-        <ThemeToggle />
       </header>
 
       <div className="relative h-48 w-full overflow-hidden bg-gradient-to-br from-secondary-dark/35 to-[var(--surface-raised)] sm:h-64">
@@ -100,7 +99,7 @@ export default async function CompanyBookingLandingPage({ params }: Props) {
               </span>
             ))}
           <span className="flex items-center gap-1.5">
-            <Sparkles className="h-4 w-4 shrink-0" /> {company.serviceCount} serviço{company.serviceCount === 1 ? "" : "s"}
+            <NailPolish className="h-4 w-4 shrink-0" /> {company.serviceCount} serviço{company.serviceCount === 1 ? "" : "s"}
           </span>
           <span className="flex items-center gap-1.5">
             <Users className="h-4 w-4 shrink-0" /> {company.professionalCount} profissiona{company.professionalCount === 1 ? "l" : "is"}
