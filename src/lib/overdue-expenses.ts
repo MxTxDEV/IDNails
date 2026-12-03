@@ -2,11 +2,11 @@ import { prisma } from "@/lib/prisma";
 import { createNotification } from "@/lib/notifications";
 
 /**
- * Job (cron) — percorre despesas vencidas de todas as empresas e notifica
+ * Job do agendador embutido (src/lib/scheduler.ts) — percorre despesas vencidas de todas as empresas e notifica
  * cada uma isoladamente. Fica fora de src/actions (arquivos "use server",
  * cujas exportações viram endpoints RSC chamáveis do cliente) porque este
- * job varre todas as empresas de propósito — só deve ser acionado pela rota
- * protegida por segredo em src/app/api/system/cron/overdue-expenses.
+ * job varre todas as empresas de propósito — só deve ser acionado pelo agendador
+ * do servidor.
  */
 export async function checkOverdueExpensesAndNotify() {
   const overdue = await prisma.expense.findMany({ where: { status: "OVERDUE" } });

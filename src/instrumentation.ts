@@ -1,14 +1,21 @@
 /**
- * Roda uma vez quando o servidor sobe. Liga o agendador embutido dos lembretes automáticos do WhatsApp
- * (ver src/lib/scheduler.ts) — só no runtime Node e nunca durante o `next build`.
+ * Roda uma vez quando o servidor sobe — só no runtime Node e nunca durante o `next build`.
+ *  • garante a conta SUPERADMIN da plataforma (idempotente; ver src/lib/seed.ts);
+ *  • em produção, liga o agendador embutido dos lembretes automáticos do WhatsApp (src/lib/scheduler.ts).
  */
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
   if (process.env.NEXT_PHASE === "phase-production-build") return;
 
-  const setting = (process.env.BUILTIN_SCHEDULER ?? "").toLowerCase();
-  if (setting === "off" || setting === "0" || setting === "false") return;
-  if (process.env.NODE_ENV !== "production" && setting !== "on") return;
+  // Sem await: o servidor não pode ficar esperando (nem cair) por causa do banco na subida.
+  void import("@/lib/seed")
+    .then(({ ensureSuperAdmin }) => ensureSuperAdmin())
+    .then(({ email, created }) => {
+      if (created) console.log(`[bootstrap] conta Super Admin criada: ${email}`);
+    })
+    .catch((error) => console.error("[bootstrap] não foi possível garantir a conta Super Admin:", error));
+
+  if (process.env.NODE_ENV !== "production") return;
 
   const { startBuiltInScheduler } = await import("@/lib/scheduler");
   startBuiltInScheduler();

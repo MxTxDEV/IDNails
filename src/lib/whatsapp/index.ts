@@ -1,7 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { MockWhatsAppProvider } from "./mock-provider";
-import { CloudApiWhatsAppProvider } from "./cloud-api-provider";
 import { EvolutionApiWhatsAppProvider } from "./evolution-provider";
 import { getEvolutionConfig, getEvolutionConnectionState, getEvolutionConnectedNumber } from "./evolution-client";
 import type { WhatsAppProvider, AppointmentMessageData, WhatsappSendResult } from "./types";
@@ -41,79 +40,49 @@ export {
 };
 export type { AppointmentMessageData };
 
-/** cloud_api e mock não variam por empresa — um único provedor compartilhado serve. */
-let cachedSharedProvider: WhatsAppProvider | null = null;
-/** evolution varia por empresa (cada uma tem sua própria instância/número). */
-const cachedEvolutionProviders = new Map<string, WhatsAppProvider>();
+/** O mock não varia por empresa — um único provedor compartilhado serve. */
+let cachedMockProvider: WhatsAppProvider | null = null;
 
-/** Fábrica do provedor de WhatsApp, controlada por variáveis de ambiente. */
-function getProvider(companyId: string): WhatsAppProvider {
-  const kind = process.env.WHATSAPP_PROVIDER ?? "mock";
+/**
+ * Fábrica do provedor de WhatsApp: Evolution API quando a integração foi configurada pelo SUPERADMIN
+ * (/superadmin/whatsapp); caso contrário o mock, que só registra a mensagem.
+ */
+async function getProvider(companyId: string): Promise<WhatsAppProvider> {
+  const config = await getEvolutionConfig(companyId);
+  if (config) return new EvolutionApiWhatsAppProvider(config.apiUrl, config.apiKey, config.instanceName);
 
-  if (kind === "cloud_api") {
-    if (cachedSharedProvider) return cachedSharedProvider;
-    const apiUrl = process.env.WHATSAPP_API_URL;
-    const apiKey = process.env.WHATSAPP_API_KEY;
-    const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
-    if (apiUrl && apiKey && phoneNumberId) {
-      cachedSharedProvider = new CloudApiWhatsAppProvider(apiUrl, apiKey, phoneNumberId);
-      return cachedSharedProvider;
-    }
-  }
-
-  if (kind === "evolution") {
-    const cached = cachedEvolutionProviders.get(companyId);
-    if (cached) return cached;
-    const config = getEvolutionConfig(companyId);
-    if (config) {
-      const provider = new EvolutionApiWhatsAppProvider(config.apiUrl, config.apiKey, config.instanceName);
-      cachedEvolutionProviders.set(companyId, provider);
-      return provider;
-    }
-  }
-
-  if (!cachedSharedProvider) {
+  if (!cachedMockProvider) {
     if (process.env.NODE_ENV === "production") {
       // Alto-falante no log do servidor: cair pro mock em produção significa
       // que nenhuma mensagem real (nem código de login) chega ao cliente —
-      // precisa ser corrigido configurando WHATSAPP_PROVIDER corretamente.
+      // precisa ser corrigido configurando a integração em /superadmin/whatsapp.
       console.error(
-        `[WhatsApp] ATENÇÃO: WHATSAPP_PROVIDER="${kind}" está ausente ou mal configurado em produção — caindo para o modo MOCK. Mensagens reais (incluindo códigos de login de clientes) não serão entregues.`
+        "[WhatsApp] ATENÇÃO: integração do WhatsApp não configurada em produção — usando o modo MOCK. Mensagens reais (incluindo códigos de login de clientes) não serão entregues."
       );
     }
-    cachedSharedProvider = new MockWhatsAppProvider();
+    cachedMockProvider = new MockWhatsAppProvider();
   }
-  return cachedSharedProvider;
+  return cachedMockProvider;
 }
 
 export type WhatsappStatus = {
-  /** Provedor selecionado via WHATSAPP_PROVIDER, mesmo que ainda mal configurado. */
-  configuredKind: "mock" | "cloud_api" | "evolution";
-  /** Provedor efetivamente em uso (cai para "mock" se a configuração estiver incompleta). */
-  mode: "mock" | "cloud_api" | "evolution";
+  /** Provedor configurado: "evolution" quando a plataforma tem URL e chave salvas, senão "mock". */
+  configuredKind: "mock" | "evolution";
+  /** Provedor efetivamente em uso. */
+  mode: "mock" | "evolution";
   connected: boolean;
   /** Número de WhatsApp realmente conectado à instância (só quando `connected` é true). */
   connectedNumber?: string;
 };
 
 export async function whatsappConnectionStatus(companyId: string): Promise<WhatsappStatus> {
-  const configuredKind = (process.env.WHATSAPP_PROVIDER as WhatsappStatus["configuredKind"] | undefined) ?? "mock";
+  const config = await getEvolutionConfig(companyId);
+  if (!config) return { configuredKind: "mock", mode: "mock", connected: false };
 
-  if (configuredKind === "cloud_api") {
-    const configured = !!process.env.WHATSAPP_API_URL && !!process.env.WHATSAPP_API_KEY && !!process.env.WHATSAPP_PHONE_NUMBER_ID;
-    return { configuredKind, mode: configured ? "cloud_api" : "mock", connected: configured };
-  }
-
-  if (configuredKind === "evolution") {
-    const config = getEvolutionConfig(companyId);
-    if (!config) return { configuredKind, mode: "mock", connected: false };
-    const state = await getEvolutionConnectionState(config);
-    const connected = state === "open";
-    const connectedNumber = connected ? await getEvolutionConnectedNumber(config) : null;
-    return { configuredKind, mode: "evolution", connected, connectedNumber: connectedNumber ?? undefined };
-  }
-
-  return { configuredKind: "mock", mode: "mock", connected: false };
+  const state = await getEvolutionConnectionState(config);
+  const connected = state === "open";
+  const connectedNumber = connected ? await getEvolutionConnectedNumber(config) : null;
+  return { configuredKind: "evolution", mode: "evolution", connected, connectedNumber: connectedNumber ?? undefined };
 }
 
 /**
@@ -134,7 +103,7 @@ export async function sendWhatsapp(params: {
    */
   logMessage?: string;
 }) {
-  const provider = getProvider(params.companyId);
+  const provider = await getProvider(params.companyId);
   const result = await provider.sendMessage(params.phone, params.message);
 
   await prisma.whatsappMessage.create({
@@ -157,8 +126,7 @@ export async function sendWhatsapp(params: {
  * Número da esmalteria para alertas internos. Prioriza a configuração
  * própria da empresa (SystemSetting "shop_whatsapp"); em seguida o número
  * realmente conectado na instância do Evolution API (o que foi pareado
- * escaneando o QR code em /admin/whatsapp) — nunca um valor fixo no
- * código; por fim STUDIO_WHATSAPP_NUMBER como último fallback global.
+ * escaneando o QR code em /admin/whatsapp) — nunca um valor fixo no código.
  */
 async function studioNumber(companyId: string): Promise<string | null> {
   const setting = await prisma.systemSetting.findUnique({
@@ -166,16 +134,13 @@ async function studioNumber(companyId: string): Promise<string | null> {
   });
   if (setting?.value) return setting.value;
 
-  const configuredKind = process.env.WHATSAPP_PROVIDER ?? "mock";
-  if (configuredKind === "evolution") {
-    const config = getEvolutionConfig(companyId);
-    if (config) {
-      const connectedNumber = await getEvolutionConnectedNumber(config);
-      if (connectedNumber) return connectedNumber;
-    }
+  const config = await getEvolutionConfig(companyId);
+  if (config) {
+    const connectedNumber = await getEvolutionConnectedNumber(config);
+    if (connectedNumber) return connectedNumber;
   }
 
-  return process.env.STUDIO_WHATSAPP_NUMBER ?? null;
+  return null;
 }
 
 /** Resultado de um envio automático: `skipped` = a regra está desligada ou não vale para este tipo de cliente. */
@@ -335,7 +300,7 @@ export async function sendNewAppointmentAlertToShop(companyId: string, data: App
   const phone = await studioNumber(companyId);
   if (!phone) {
     console.warn(
-      "[WhatsApp] Número da esmalteria indisponível (instância não conectada e STUDIO_WHATSAPP_NUMBER não definido) — alerta não enviado."
+      "[WhatsApp] Número da esmalteria indisponível (instância não conectada e número da empresa não definido) — alerta não enviado."
     );
     return { ok: false as const, errorMessage: "Número da esmalteria não configurado nem conectado." };
   }

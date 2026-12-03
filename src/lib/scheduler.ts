@@ -9,15 +9,14 @@ import { checkOverdueExpensesAndNotify } from "@/lib/overdue-expenses";
 import { markSchedulerRun } from "@/lib/scheduler-status";
 
 /**
- * Agendador embutido: roda dentro do próprio servidor, sem depender de ninguém chamar as rotas
- * /api/system/cron/* de fora (Coolify scheduled task, cron-job.org…). Executa os mesmos jobs dessas
- * rotas — todos idempotentes (lembretes reivindicam antes de enviar; ocorrências têm unique; reservas da
- * lista de espera têm CAS) —, então conviver com um cron externo também ligado não duplica nada.
+ * Agendador embutido: roda dentro do próprio servidor, sem depender de cron externo. Todos os jobs são
+ * idempotentes (lembretes reivindicam antes de enviar; ocorrências têm unique; reservas da lista de
+ * espera têm CAS).
  *
  *   • todo minuto: lembretes (antes do horário e da manhã), avisos mensais, reservas vencidas da lista de espera;
  *   • a cada 30 min: ocorrências de recorrência sem data final e despesas vencidas.
  *
- * Desligar: BUILTIN_SCHEDULER=off. Em desenvolvimento só liga com BUILTIN_SCHEDULER=on.
+ * Sempre ligado em produção; em desenvolvimento não liga (ver src/instrumentation.ts).
  */
 const TICK_MS = 60_000;
 const FIRST_TICK_DELAY_MS = 20_000;

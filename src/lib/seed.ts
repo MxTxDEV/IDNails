@@ -1,9 +1,15 @@
 import bcrypt from "bcryptjs";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { resolveSeedPassword } from "@/lib/seed-credentials";
+import { generateSeedPassword } from "@/lib/seed-credentials";
 
-const SUPERADMIN_EMAIL = "admin@nailpro.com";
+const SUPERADMIN_EMAIL = "italoplaylist@gmail.com";
+/**
+ * Hash bcrypt (custo 12) da senha inicial do SUPERADMIN — nunca a senha em texto puro.
+ * Troque a senha pelo painel depois do primeiro acesso: a conta só é criada quando
+ * não existe, então uma senha alterada nunca é sobrescrita.
+ */
+const SUPERADMIN_PASSWORD_HASH = "$2b$12$gkrUEhZRg7gJs0ryaV1cLuR1oTMcvmuwSBiBoUwSrFLtLZMUwf13G";
 
 /** True para o erro do Prisma de violação de constraint única (P2002) — usado para tolerar corrida entre requisições concorrentes tentando criar o mesmo registro de seed. */
 function isUniqueConstraintError(error: unknown) {
@@ -12,49 +18,43 @@ function isUniqueConstraintError(error: unknown) {
 
 /**
  * Cria o usuário SUPERADMIN da plataforma (idempotente). companyId sempre
- * nulo. A senha vem de SUPERADMIN_PASSWORD (env) ou é gerada aleatoriamente
- * na primeira execução — só é retornada em texto puro quando a conta é
- * criada nesta chamada, nunca para uma conta já existente.
+ * nulo. Roda sozinho quando o servidor sobe (ver src/instrumentation.ts) e
+ * também pelo script `db:seed`. Retorna `created: true` só na chamada que de
+ * fato criou a conta; uma conta já existente nunca é alterada.
  */
-export async function ensureSuperAdmin(): Promise<{ email: string; password: string | null }> {
+export async function ensureSuperAdmin(): Promise<{ email: string; created: boolean }> {
   const existing = await prisma.user.findUnique({ where: { email: SUPERADMIN_EMAIL } });
-  if (existing) return { email: SUPERADMIN_EMAIL, password: null };
+  if (existing) return { email: SUPERADMIN_EMAIL, created: false };
 
-  const { password } = resolveSeedPassword("SUPERADMIN_PASSWORD");
-  const passwordHash = await bcrypt.hash(password, 12);
   try {
     await prisma.user.create({
       data: {
         name: "Super Admin",
         email: SUPERADMIN_EMAIL,
-        passwordHash,
+        passwordHash: SUPERADMIN_PASSWORD_HASH,
         role: "SUPERADMIN",
         companyId: null,
       },
     });
   } catch (error) {
-    // Duas requisições concorrentes podem passar no findUnique acima ao
-    // mesmo tempo (nenhum SUPERADMIN existe ainda) e tentar criar juntas —
-    // a segunda esbarra na constraint única de e-mail. Não é um erro real:
-    // o registro já existe, só não retorna a senha pra essa chamada.
-    if (isUniqueConstraintError(error)) return { email: SUPERADMIN_EMAIL, password: null };
+    // Duas execuções concorrentes podem passar no findUnique acima ao mesmo
+    // tempo e tentar criar juntas — a segunda esbarra na constraint única de
+    // e-mail. Não é um erro real: o registro já existe.
+    if (isUniqueConstraintError(error)) return { email: SUPERADMIN_EMAIL, created: false };
     throw error;
   }
-  return { email: SUPERADMIN_EMAIL, password };
+  return { email: SUPERADMIN_EMAIL, created: true };
 }
 
 /**
  * Popula os dados iniciais do sistema (idempotente via upsert): o SUPERADMIN
  * da plataforma e a empresa de demonstração "IDNails Demo" (admin,
  * profissionais Camila e Juliana, horários de trabalho e catálogo de serviços).
- * Usado pelo script `db:seed` e pela rota `/api/system/seed` — útil em
- * ambientes onde não é possível rodar `prisma db seed` diretamente contra o
- * banco de produção (ex: conexão só via HTTPS).
+ * Usado pelo script `db:seed`.
  *
- * As senhas das contas da empresa demo vêm de SEED_ADMIN_PASSWORD (env) ou
- * são geradas aleatoriamente — só retornadas em texto puro quando as contas
- * são criadas nesta chamada (upsert com `update: {}` nunca altera uma senha
- * já existente).
+ * As senhas das contas da empresa demo são geradas aleatoriamente — só
+ * retornadas em texto puro quando as contas são criadas nesta chamada
+ * (upsert com `update: {}` nunca altera uma senha já existente).
  */
 export async function runSeed() {
   const superAdmin = await ensureSuperAdmin();
@@ -74,7 +74,7 @@ export async function runSeed() {
 
   const companyAdminEmail = "demo@nailpro.com";
   const adminExisted = !!(await prisma.user.findUnique({ where: { email: companyAdminEmail }, select: { id: true } }));
-  const { password: companyPassword } = resolveSeedPassword("SEED_ADMIN_PASSWORD");
+  const companyPassword = generateSeedPassword();
   const passwordHash = await bcrypt.hash(companyPassword, 12);
 
   const admin = await prisma.user.upsert({
@@ -191,7 +191,7 @@ export async function runSeed() {
     admin: admin.email,
     company: company.slug,
     credentials: {
-      superAdmin: superAdmin.password ? { email: superAdmin.email, password: superAdmin.password } : null,
+      superAdmin: superAdmin.created ? { email: superAdmin.email } : null,
       companyAccounts: !adminExisted
         ? { password: companyPassword, emails: [companyAdminEmail, "camila@nailpro.com", "juliana@nailpro.com"] }
         : null,

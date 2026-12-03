@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 /** Registro global (sem empresa) da última execução do agendador de lembretes. */
 const KEY = "scheduler_last_run";
 
-/** Carimba "o agendador rodou agora" — chamado tanto pelo agendador interno quanto pela rota de cron externa. */
+/** Carimba "o agendador rodou agora" — chamado pelo agendador embutido. */
 export async function markSchedulerRun(now: Date = new Date()) {
   const value = now.toISOString();
   const updated = await prisma.systemSetting.updateMany({ where: { companyId: null, key: KEY }, data: { value } });

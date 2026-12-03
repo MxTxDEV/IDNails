@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { requireSuperAdmin } from "@/lib/require-admin";
 import { hashPassword, createImpersonationSession, endImpersonation, getCurrentUser } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
+import { PLATFORM_KEYS, getPlatformSecret, setPlatformSecret, setPlatformSetting } from "@/lib/platform-settings";
 import { actionError, actionSuccess, type ActionResult } from "@/lib/action-helpers";
 
 const createCompanySchema = z.object({
@@ -426,4 +427,65 @@ export async function deleteCompanyAction(companyId: string, slugConfirmation: s
 
   revalidatePath("/superadmin/companies");
   redirect("/superadmin/companies");
+}
+
+// ---------------------------------------------------------------------------
+// Integração de WhatsApp (global da plataforma)
+// ---------------------------------------------------------------------------
+
+const whatsappIntegrationSchema = z.object({
+  apiUrl: z.string().trim().url("Informe uma URL válida (ex: https://evolution.seudominio.com).").refine((v) => /^https?:\/\//.test(v), "A URL deve começar com http:// ou https://."),
+  // Em branco = manter a chave já salva.
+  apiKey: z.string().trim().optional(),
+});
+
+/** Salva a URL e a chave do servidor Evolution API usado por todas as empresas. A chave é gravada cifrada. */
+export async function saveWhatsappIntegrationAction(_prev: ActionResult | undefined, formData: FormData): Promise<ActionResult> {
+  try {
+    const superAdmin = await requireSuperAdmin();
+    const data = whatsappIntegrationSchema.parse({ apiUrl: formData.get("apiUrl"), apiKey: formData.get("apiKey") ?? "" });
+
+    const hasKey = !!(await getPlatformSecret(PLATFORM_KEYS.evolutionApiKey));
+    if (!data.apiKey && !hasKey) return actionError(new Error("Informe a chave de API."));
+
+    await setPlatformSetting(PLATFORM_KEYS.evolutionApiUrl, data.apiUrl);
+    if (data.apiKey) await setPlatformSecret(PLATFORM_KEYS.evolutionApiKey, data.apiKey);
+
+    await logAudit({
+      companyId: null,
+      userId: superAdmin.id,
+      action: "whatsapp_integration_saved",
+      entityType: "platform_setting",
+      entityId: PLATFORM_KEYS.evolutionApiUrl,
+      metadata: { apiUrl: data.apiUrl, apiKeyChanged: !!data.apiKey },
+    });
+  } catch (error) {
+    return actionError(error);
+  }
+
+  revalidatePath("/superadmin/whatsapp");
+  revalidatePath("/admin/whatsapp");
+  return actionSuccess();
+}
+
+/** Remove a integração: volta ao modo mock (mensagens só simuladas e registradas). */
+export async function removeWhatsappIntegrationAction(): Promise<ActionResult> {
+  try {
+    const superAdmin = await requireSuperAdmin();
+    await setPlatformSetting(PLATFORM_KEYS.evolutionApiUrl, null);
+    await setPlatformSecret(PLATFORM_KEYS.evolutionApiKey, null);
+    await logAudit({
+      companyId: null,
+      userId: superAdmin.id,
+      action: "whatsapp_integration_removed",
+      entityType: "platform_setting",
+      entityId: PLATFORM_KEYS.evolutionApiUrl,
+    });
+  } catch (error) {
+    return actionError(error);
+  }
+
+  revalidatePath("/superadmin/whatsapp");
+  revalidatePath("/admin/whatsapp");
+  return actionSuccess();
 }
