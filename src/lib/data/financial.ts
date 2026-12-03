@@ -3,8 +3,11 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { toNumber } from "@/lib/serialize";
 import { breakdownByMethod, type IncomeRow } from "@/lib/payment-breakdown";
+import { dayRange, isDayPeriod, type DayPeriod } from "@/lib/day-period";
 
-export type PeriodFilter = "today" | "week" | "month" | "year" | "all";
+export type BasePeriodFilter = "today" | "week" | "month" | "year" | "all";
+/** Os atalhos, ou um dia escolhido no calendário ("day:2026-12-01"). */
+export type PeriodFilter = BasePeriodFilter | DayPeriod;
 
 function dateOnlyUTC(d: Date) {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
@@ -15,6 +18,10 @@ export function periodToDates(period: PeriodFilter): { from?: Date; to?: Date } 
   const to = new Date(today);
   to.setUTCDate(to.getUTCDate() + 1);
 
+  if (isDayPeriod(period)) {
+    const { from, to: dayTo } = dayRange(period.slice(4));
+    return { from, to: dayTo };
+  }
   if (period === "today") return { from: today, to };
   if (period === "week") {
     const from = new Date(today);

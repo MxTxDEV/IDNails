@@ -3,7 +3,10 @@ import { notFound } from "next/navigation";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { requireAdminOnly } from "@/lib/require-admin";
 import { getProfessionalFinancials } from "@/lib/data/professional-financial";
-import type { PeriodFilter } from "@/lib/data/financial";
+import type { BasePeriodFilter, PeriodFilter } from "@/lib/data/financial";
+import { DayPicker } from "@/components/day-picker";
+import { isDayPeriod, normalizePeriodParam } from "@/lib/day-period";
+import { shopTodayIso } from "@/lib/shop-time";
 import { formatPercent } from "@/lib/professional-financial-helpers";
 import { PAYMENT_METHOD_LABEL } from "@/lib/labels";
 import { formatCurrency } from "@/lib/utils";
@@ -11,7 +14,7 @@ import { Breadcrumb } from "@/components/layout/breadcrumb";
 import { Button } from "@/components/ui/button";
 import { AddIncomeButton, IncomeTable } from "./professional-income-ui";
 
-const PERIODS: { value: PeriodFilter; label: string }[] = [
+const PERIODS: { value: BasePeriodFilter; label: string }[] = [
   { value: "today", label: "Hoje" },
   { value: "week", label: "7 dias" },
   { value: "month", label: "Mês" },
@@ -19,7 +22,6 @@ const PERIODS: { value: PeriodFilter; label: string }[] = [
   { value: "all", label: "Tudo" },
 ];
 
-const PERIOD_VALUES = new Set(PERIODS.map((p) => p.value));
 
 export default async function ProfessionalFinancialPage({
   params,
@@ -31,7 +33,7 @@ export default async function ProfessionalFinancialPage({
   const user = await requireAdminOnly();
   const { id } = await params;
   const { period: periodParam } = await searchParams;
-  const period: PeriodFilter = periodParam && PERIOD_VALUES.has(periodParam as PeriodFilter) ? (periodParam as PeriodFilter) : "month";
+  const period: PeriodFilter = normalizePeriodParam(periodParam, PERIODS.map((p) => p.value), "month");
 
   const data = await getProfessionalFinancials(user.companyId, id, period);
   if (!data) notFound();
@@ -94,6 +96,7 @@ export default async function ProfessionalFinancialPage({
             </Button>
           </Link>
         ))}
+        <DayPicker basePath={`/admin/financial/professionals/${id}`} activeIso={isDayPeriod(period) ? period.slice(4) : null} maxIso={shopTodayIso()} />
       </div>
 
       <div className="glass rounded-3xl p-6">

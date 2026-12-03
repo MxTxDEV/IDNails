@@ -1,6 +1,7 @@
 import { requireAdminContext } from "@/lib/require-admin";
 import { getDashboardAlerts } from "@/lib/data/dashboard";
 import { countStockAlerts } from "@/lib/data/stock";
+import { parseDayPeriod, toDayPeriod } from "@/lib/day-period";
 import {
   getProfessionalPerformance,
   getCustomerInsights,
@@ -34,9 +35,12 @@ export default async function DashboardPage({
 }) {
   const user = await requireAdminContext();
   const sp = await searchParams;
-  const period: DashboardPeriod = VALID_PERIODS.includes(sp.period as DashboardPeriod)
-    ? (sp.period as DashboardPeriod)
-    : "today";
+  const dayIso = parseDayPeriod(sp.period);
+  const period: DashboardPeriod = dayIso
+    ? toDayPeriod(dayIso)
+    : VALID_PERIODS.includes(sp.period as DashboardPeriod)
+      ? (sp.period as DashboardPeriod)
+      : "today";
   // Login de profissional vê só as próprias métricas — nunca faturamento/desempenho de outro profissional.
   const professionalId = user.role === "PROFESSIONAL" ? (user.professionalId ?? undefined) : undefined;
 

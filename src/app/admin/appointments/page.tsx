@@ -488,7 +488,8 @@ export default async function AppointmentsPage({
           )}
           <p className="hidden text-xs text-foreground-muted md:block">
             Dica: arraste um agendamento <strong className="font-medium text-foreground">sobre outro</strong> para trocar os horários dos dois, ou{" "}
-            <strong className="font-medium text-foreground">para um espaço livre</strong> da agenda para mudar o horário.
+            <strong className="font-medium text-foreground">para um espaço livre</strong> da agenda para mudar o horário. No iPad/tablet,
+            segure o dedo no agendamento até ele &quot;levantar&quot; e arraste.
           </p>
 
           {calendarView === "day" ? (

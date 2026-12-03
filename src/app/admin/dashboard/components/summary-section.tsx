@@ -1,5 +1,5 @@
 import { formatCurrency } from "@/lib/utils";
-import { DASHBOARD_PERIOD_LABEL, type DashboardPeriod } from "@/lib/data/dashboard-insights";
+import { dashboardPeriodLabel, type DashboardPeriod } from "@/lib/data/dashboard-insights";
 
 export function SummarySection({
   period,
@@ -30,7 +30,7 @@ export function SummarySection({
   return (
     <div className="glass-strong rounded-3xl p-8 text-center sm:p-10">
       <p className="text-xs font-medium uppercase tracking-[0.2em] text-foreground-muted">
-        Visão geral — {DASHBOARD_PERIOD_LABEL[period].toLowerCase()}
+        Visão geral — {dashboardPeriodLabel(period).toLowerCase()}
       </p>
       <div className="mx-auto mt-6 grid max-w-3xl grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3">
         {items.map((item) => (

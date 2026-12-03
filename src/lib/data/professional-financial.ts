@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { toNumber } from "@/lib/serialize";
 import { periodToDates, type PeriodFilter } from "@/lib/data/financial";
+import { isDayPeriod } from "@/lib/day-period";
 import { bucketKey, bucketLabel, deltaPercent, previousPeriodRange, type BucketUnit } from "@/lib/professional-financial-helpers";
 
 /**
@@ -94,7 +95,7 @@ export async function getProfessionalFinancials(companyId: string, professionalI
 
   // Período anterior (mesmo tamanho) pra mostrar se o profissional está faturando mais ou menos.
   const { from, to } = periodToDates(period);
-  const prevRange = from && to ? previousPeriodRange(period, from, to) : null;
+  const prevRange = from && to ? previousPeriodRange(isDayPeriod(period) ? "today" : period, from, to) : null; // um dia escolhido compara com o dia anterior, igual a "hoje"
   const previousIncome = prevRange
     ? toNumber(
         (

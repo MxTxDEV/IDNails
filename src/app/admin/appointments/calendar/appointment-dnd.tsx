@@ -12,7 +12,7 @@ import { moveAppointmentAction } from "@/actions/appointment-move";
 import { resizeAppointmentAction } from "@/actions/appointment-resize";
 import { TableRow } from "@/components/ui/table";
 import type { BlockData } from "./appointment-block";
-import type { TouchDropTarget } from "./touch-drag";
+import { dropTargetProps, type TouchDropTarget } from "./touch-drag";
 
 /**
  * Arrastar agendamentos na tela de Agendamentos (calendário e lista):
@@ -169,6 +169,8 @@ export function AppointmentDropZone({
       className={cn(className, mode === "day" && hoverDay && "ring-2 ring-inset ring-secondary")}
       style={style}
       title={title}
+      // Alvo do arrastar com o dedo (iPad/celular): na grade de horas o horário sai da posição do dedo.
+      {...dropTargetProps({ kind: "move", date, professionalId, professionalName }, mode === "time" ? { startHour, hourHeight } : undefined)}
       onDragOver={(event) => {
         if (!accepts(event)) return;
         event.preventDefault();
@@ -281,7 +283,7 @@ function Line({ name, children }: { name: string; children: React.ReactNode }) {
   );
 }
 
-function SwapConfirmDialog({ source, target, onClose }: { source: DragSource; target: DragSource; onClose: () => void }) {
+export function SwapConfirmDialog({ source, target, onClose }: { source: DragSource; target: DragSource; onClose: () => void }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -324,7 +326,7 @@ function SwapConfirmDialog({ source, target, onClose }: { source: DragSource; ta
   );
 }
 
-function MoveConfirmDialog({
+export function MoveConfirmDialog({
   origin,
   to,
   askTime = false,

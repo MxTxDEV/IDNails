@@ -3,6 +3,7 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { toNumber } from "@/lib/serialize";
 import { appointmentClientName } from "@/lib/appointment-client";
+import { dayRange, formatDayIso, isDayPeriod, type DayPeriod } from "@/lib/day-period";
 
 /**
  * Camada de dados exclusiva do novo Dashboard. Isolada de
@@ -14,14 +15,20 @@ import { appointmentClientName } from "@/lib/appointment-client";
  * da sessão autenticada (nunca de input do cliente).
  */
 
-export type DashboardPeriod = "today" | "7d" | "30d" | "month";
+export type BaseDashboardPeriod = "today" | "7d" | "30d" | "month";
+/** Os quatro atalhos, ou um dia escolhido no calendário ("day:2026-12-01"). */
+export type DashboardPeriod = BaseDashboardPeriod | DayPeriod;
 
-export const DASHBOARD_PERIOD_LABEL: Record<DashboardPeriod, string> = {
+export const DASHBOARD_PERIOD_LABEL: Record<BaseDashboardPeriod, string> = {
   today: "Hoje",
   "7d": "7 dias",
   "30d": "30 dias",
   month: "Este mês",
 };
+
+export function dashboardPeriodLabel(period: DashboardPeriod): string {
+  return isDayPeriod(period) ? `Dia ${formatDayIso(period.slice(4))}` : DASHBOARD_PERIOD_LABEL[period];
+}
 
 function dateOnlyUTC(d: Date) {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
@@ -32,6 +39,8 @@ export function resolveDashboardRange(period: DashboardPeriod) {
   const today = dateOnlyUTC(shopNow());
   const to = new Date(today);
   to.setUTCDate(to.getUTCDate() + 1);
+
+  if (isDayPeriod(period)) return dayRange(period.slice(4));
 
   if (period === "today") {
     const from = today;
@@ -150,16 +159,18 @@ export async function getRevenueTimeSeries(companyId: string, period: DashboardP
     select: { transactionDate: true, amount: true },
   });
 
-  if (period === "today") {
+  if (period === "today" || isDayPeriod(period)) {
     const byHour = new Map<number, number>();
     for (const r of rows) {
       const h = r.transactionDate.getUTCHours();
       byHour.set(h, (byHour.get(h) ?? 0) + toNumber(r.amount));
     }
     let running = 0;
-    const currentHour = new Date().getUTCHours();
+    // Hoje só vai até a hora atual; um dia passado mostra as 24 horas.
+    const isToday = !isDayPeriod(period) || period.slice(4) === shopNow().toISOString().slice(0, 10);
+    const lastHour = isToday ? new Date().getUTCHours() : 23;
     const points: RevenuePoint[] = [];
-    for (let h = 0; h <= currentHour; h++) {
+    for (let h = 0; h <= lastHour; h++) {
       running += byHour.get(h) ?? 0;
       points.push({ label: `${String(h).padStart(2, "0")}h`, amount: running });
     }

@@ -2,14 +2,17 @@ import Link from "next/link";
 import { Download } from "lucide-react";
 import { getCustomerReport, getFinancialReport, getOperationalReport } from "@/lib/data/reports";
 import { getProfessionalComparison } from "@/lib/data/dashboard";
-import type { PeriodFilter } from "@/lib/data/financial";
+import type { BasePeriodFilter, PeriodFilter } from "@/lib/data/financial";
+import { DayPicker } from "@/components/day-picker";
+import { isDayPeriod, normalizePeriodParam } from "@/lib/day-period";
+import { shopTodayIso } from "@/lib/shop-time";
 import { formatCurrency, formatWhatsappDisplay } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle, CardValue } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireAdminOnly } from "@/lib/require-admin";
 
-const PERIODS: { value: PeriodFilter; label: string }[] = [
+const PERIODS: { value: BasePeriodFilter; label: string }[] = [
   { value: "month", label: "Este mês" },
   { value: "year", label: "Este ano" },
   { value: "all", label: "Tudo" },
@@ -22,7 +25,7 @@ export default async function ReportsPage({
 }) {
   const user = await requireAdminOnly();
   const { period: periodParam } = await searchParams;
-  const period = (periodParam as PeriodFilter) ?? "month";
+  const period: PeriodFilter = normalizePeriodParam(periodParam, PERIODS.map((p) => p.value), "month");
 
   const [financial, operational, customers, professionals] = await Promise.all([
     getFinancialReport(user.companyId, period),
@@ -43,6 +46,7 @@ export default async function ReportsPage({
               </Button>
             </Link>
           ))}
+          <DayPicker basePath="/admin/reports" activeIso={isDayPeriod(period) ? period.slice(4) : null} maxIso={shopTodayIso()} />
           <a href={`/admin/reports/export?period=${period}`}>
             <Button size="sm" variant="outline">
               <Download className="h-4 w-4" /> Exportar CSV

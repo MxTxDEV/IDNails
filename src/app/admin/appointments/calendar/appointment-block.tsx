@@ -8,7 +8,8 @@ import { toast } from "sonner";
 import { updateAppointmentNotesAction } from "@/actions/appointments";
 import { cn, formatCurrency } from "@/lib/utils";
 import { MARK_COLOR, MARK_LABEL, type MarkKind } from "@/lib/day-marks";
-import { ResizeConfirmDialog, isMovableStatus, useAppointmentSwapDnd } from "./appointment-dnd";
+import { MoveConfirmDialog, ResizeConfirmDialog, SwapConfirmDialog, isMovableStatus, useAppointmentSwapDnd, type DragSource } from "./appointment-dnd";
+import { dropTargetProps, useLongPressDrag, type TouchDropTarget } from "./touch-drag";
 
 export type ResizeConfig = {
   /** px por hora da grade — converte o arrastar em minutos. */
@@ -95,6 +96,31 @@ export function AppointmentBlock({
     movable
   );
 
+  // Arrastar com o dedo (iPad/celular): segurar ~0,4 s "levanta" o bloco e aí é só arrastar — igual à mãozinha do mouse.
+  const blockRef = useRef<HTMLDivElement>(null);
+  const dragSource: DragSource = {
+    id: data.id,
+    customerName: data.customerName,
+    timeLabel: data.timeLabel,
+    professionalName: data.professionalName,
+    durationMin: data.durationMin,
+  };
+  const [touchDrop, setTouchDrop] = useState<
+    { kind: "swap"; target: DragSource } | { kind: "move"; to: Extract<TouchDropTarget, { kind: "move" }> } | null
+  >(null);
+  useLongPressDrag(blockRef, {
+    id: data.id,
+    label: `${data.timeLabel} ${data.customerName}`,
+    enabled: movable,
+    mouse: false, // o mouse já tem o arrastar nativo (mãozinha)
+    durationMin: data.durationMin,
+    ignoreSelector: 'button, a, [role="separator"]',
+    onDrop: (_sourceId, target) => {
+      if (target.kind === "move") setTouchDrop({ kind: "move", to: target });
+      else if (target.meta) setTouchDrop({ kind: "swap", target: target.meta as DragSource });
+    },
+  });
+
   const canResize = Boolean(resize) && movable && !compact;
   const previewHeight = resize && previewMin !== null ? Math.max(22, (previewMin / 60) * resize.hourHeight - 2) : null;
 
@@ -131,6 +157,7 @@ export function AppointmentBlock({
     <>
       {/* div[role=button] e não <button>: o Firefox não deixa arrastar <button>. */}
       <div
+        ref={blockRef}
         role="button"
         tabIndex={0}
         onClick={() => setOpen(true)}
@@ -141,6 +168,7 @@ export function AppointmentBlock({
           }
         }}
         {...handlers}
+        {...(movable ? dropTargetProps({ kind: "swap", id: data.id, meta: dragSource }) : {})}
         draggable={movable && !resizing && confirmMin === null}
         style={previewHeight !== null ? { ...style, height: previewHeight, zIndex: 30 } : style}
         aria-label={`${data.timeLabel} — ${data.customerName}, ${data.statusLabel}`}
@@ -151,7 +179,8 @@ export function AppointmentBlock({
           STATUS_STYLE[data.status] ?? STATUS_STYLE.NO_SHOW,
           data.markKind && MARK_COLOR[data.markKind].block,
           cancelled && "opacity-60",
-          movable && "cursor-grab active:cursor-grabbing",
+          // select-none: no iPad, segurar o dedo selecionava o texto em vez de levantar o bloco.
+          movable && "cursor-grab select-none [-webkit-touch-callout:none] active:cursor-grabbing",
           dragging && "opacity-40",
           dragOver && "z-20 scale-[1.03] ring-2 ring-secondary",
           compact ? "w-full" : "absolute",
@@ -236,6 +265,15 @@ export function AppointmentBlock({
       )}
 
       {dialog}
+
+      {touchDrop?.kind === "swap" && <SwapConfirmDialog source={dragSource} target={touchDrop.target} onClose={() => setTouchDrop(null)} />}
+      {touchDrop?.kind === "move" && (
+        <MoveConfirmDialog
+          origin={dragSource}
+          to={{ date: touchDrop.to.date, time: touchDrop.to.time, professionalId: touchDrop.to.professionalId, professionalName: touchDrop.to.professionalName }}
+          onClose={() => setTouchDrop(null)}
+        />
+      )}
 
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">

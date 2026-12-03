@@ -1,5 +1,8 @@
 import Link from "next/link";
-import { listTransactions, type PeriodFilter } from "@/lib/data/financial";
+import { listTransactions, type BasePeriodFilter, type PeriodFilter } from "@/lib/data/financial";
+import { DayPicker } from "@/components/day-picker";
+import { isDayPeriod, normalizePeriodParam } from "@/lib/day-period";
+import { shopTodayIso } from "@/lib/shop-time";
 import { getFinancialReport } from "@/lib/data/reports";
 import { getProfessionalsRevenue } from "@/lib/data/professional-financial";
 import { formatPercent } from "@/lib/professional-financial-helpers";
@@ -13,7 +16,7 @@ import { ChevronRight, Receipt, User } from "lucide-react";
 import { requireAdminOnly } from "@/lib/require-admin";
 import { PaymentMethodsSection } from "./payment-methods-section";
 
-const PERIODS: { value: PeriodFilter; label: string }[] = [
+const PERIODS: { value: BasePeriodFilter; label: string }[] = [
   { value: "today", label: "Hoje" },
   { value: "week", label: "7 dias" },
   { value: "month", label: "Mês" },
@@ -28,7 +31,7 @@ export default async function FinancialOverviewPage({
 }) {
   const user = await requireAdminOnly();
   const { period: periodParam } = await searchParams;
-  const period = (periodParam as PeriodFilter) ?? "month";
+  const period: PeriodFilter = normalizePeriodParam(periodParam, PERIODS.map((p) => p.value), "month");
 
   const [report, transactions, professionalsRevenue] = await Promise.all([
     getFinancialReport(user.companyId, period),
@@ -72,6 +75,7 @@ export default async function FinancialOverviewPage({
             </Button>
           </Link>
         ))}
+        <DayPicker basePath="/admin/financial" activeIso={isDayPeriod(period) ? period.slice(4) : null} maxIso={shopTodayIso()} />
       </div>
 
       <div className="glass rounded-3xl p-6">

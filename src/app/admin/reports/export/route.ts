@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCustomerReport, getFinancialReport, getOperationalReport } from "@/lib/data/reports";
 import { getProfessionalComparison } from "@/lib/data/dashboard";
-import type { PeriodFilter } from "@/lib/data/financial";
+import type { BasePeriodFilter, PeriodFilter } from "@/lib/data/financial";
+import { dayPeriodLabel, normalizePeriodParam } from "@/lib/day-period";
 import { requireAdminOnly } from "@/lib/require-admin";
 import { csvRow, CSV_BOM } from "@/lib/csv";
 
-const PERIOD_LABEL: Record<PeriodFilter, string> = {
+const PERIOD_LABEL: Record<BasePeriodFilter, string> = {
   today: "Hoje",
   week: "Esta semana",
   month: "Este mês",
@@ -16,7 +17,7 @@ const PERIOD_LABEL: Record<PeriodFilter, string> = {
 /** Exporta o mesmo conteúdo da tela de Relatórios em CSV (um arquivo, com seções). */
 export async function GET(request: NextRequest) {
   const user = await requireAdminOnly();
-  const period = (request.nextUrl.searchParams.get("period") as PeriodFilter | null) ?? "month";
+  const period: PeriodFilter = normalizePeriodParam(request.nextUrl.searchParams.get("period"), Object.keys(PERIOD_LABEL) as BasePeriodFilter[], "month");
 
   const [financial, operational, customers, professionals] = await Promise.all([
     getFinancialReport(user.companyId, period),
@@ -26,7 +27,7 @@ export async function GET(request: NextRequest) {
   ]);
 
   let csv = CSV_BOM;
-  csv += csvRow([`Relatório — ${PERIOD_LABEL[period]}`]);
+  csv += csvRow([`Relatório — ${dayPeriodLabel(period) ?? PERIOD_LABEL[period as BasePeriodFilter]}`]);
   csv += "\r\n";
 
   csv += csvRow(["FINANCEIRO"]);
