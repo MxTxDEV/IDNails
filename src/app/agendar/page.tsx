@@ -45,7 +45,7 @@ export default async function AgendarPage({ searchParams }: { searchParams: Prom
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-10 flex items-center justify-between border-b bg-[var(--background)]/80 px-4 py-3 backdrop-blur-md sm:px-6">
-        <BrandLogo height={28} />
+        <BrandLogo height={40} />
       </header>
 
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">

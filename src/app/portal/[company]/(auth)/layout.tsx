@@ -17,7 +17,7 @@ export default async function PortalAuthLayout({
       <div className="w-full max-w-md">
         <div className="mb-8 flex items-center justify-center">
           <Link href="/">
-            <CompanyLogo logoUrl={company.logoUrl} name={company.name} height={40} />
+            <CompanyLogo logoUrl={company.logoUrl} name={company.name} height={56} wide />
           </Link>
         </div>
         {children}

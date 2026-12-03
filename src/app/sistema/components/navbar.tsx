@@ -34,7 +34,7 @@ export function Navbar() {
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6 sm:px-10">
         <Link href="/sistema" className="shrink-0">
-          <BrandLogo height={26} />
+          <BrandLogo height={40} />
         </Link>
 
         <nav className="hidden items-center gap-8 lg:flex">

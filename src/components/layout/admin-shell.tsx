@@ -53,7 +53,7 @@ export function AdminShell({
       {/* Sidebar - desktop (fixa: acompanha a rolagem da página) */}
       <aside className="glass sticky top-0 hidden h-full w-64 shrink-0 md:flex md:flex-col">
         <div className="flex h-16 items-center border-b px-5">
-          <CompanyLogo logoUrl={companyLogoUrl} name={companyName} height={26} />
+          <CompanyLogo logoUrl={companyLogoUrl} name={companyName} height={38} wide />
         </div>
         <SidebarNav sections={ADMIN_NAV_SECTIONS} isAdmin={isAdmin} />
         <div className="border-t p-3">
@@ -67,7 +67,7 @@ export function AdminShell({
           <div className="anim-overlay-in absolute inset-0 bg-black/60" onClick={() => setMobileOpen(false)} />
           <aside className="anim-drawer-in glass-strong absolute left-0 top-0 flex h-full w-64 flex-col">
             <div className="flex h-16 items-center justify-between border-b px-5">
-              <CompanyLogo logoUrl={companyLogoUrl} name={companyName} height={24} />
+              <CompanyLogo logoUrl={companyLogoUrl} name={companyName} height={36} wide />
               <button onClick={() => setMobileOpen(false)} aria-label="Fechar menu" className="text-foreground-muted">
                 <X className="h-5 w-5" />
               </button>

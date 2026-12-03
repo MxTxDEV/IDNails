@@ -1,21 +1,35 @@
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 
-// Proporção nativa do arquivo (largura/altura) — a largura é calculada a
-// partir da altura pedida para não esticar nem distorcer a logo.
-const ASPECT_RATIO = 364 / 172;
+// Duas versões da mesma logo (largura/altura nativas dos arquivos). A largura
+// é calculada a partir da altura pedida para não esticar nem distorcer.
+const VARIANTS = {
+  // Unha + "ID Nails" lado a lado — barras de navegação, rodapés, cabeçalhos.
+  horizontal: { src: "/logo-idnails-horizontal.png", ratio: 900 / 250 },
+  // Unha em cima, texto embaixo — hero da home e telas de login.
+  stacked: { src: "/logo-idnails-dark.png", ratio: 900 / 699 },
+} as const;
 
 /**
  * Logotipo da plataforma (IDNails) — usado nas telas sem uma empresa
  * específica em contexto (landing page, login). O produto só tem tema
- * claro, então existe uma única versão (traço escuro sobre fundo claro).
+ * claro, então existe uma única paleta (traço vinho sobre fundo claro).
  */
-export function BrandLogo({ height = 28, className }: { height?: number; className?: string }) {
+export function BrandLogo({
+  height = 28,
+  variant = "horizontal",
+  className,
+}: {
+  height?: number;
+  variant?: keyof typeof VARIANTS;
+  className?: string;
+}) {
+  const { src, ratio } = VARIANTS[variant];
   return (
     <Image
-      src="/logo-idnails-dark.png"
+      src={src}
       alt="IDNails"
-      width={Math.round(height * ASPECT_RATIO)}
+      width={Math.round(height * ratio)}
       height={height}
       className={cn("object-contain", className)}
       priority

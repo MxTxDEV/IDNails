@@ -36,7 +36,7 @@ export function PortalShell({
       <SkipLink />
       <header className="glass sticky top-0 z-30 flex h-16 items-center justify-between px-4 md:px-6">
         <Link href={`${base}/dashboard`}>
-          <CompanyLogo logoUrl={companyLogoUrl} name={companyName} height={22} />
+          <CompanyLogo logoUrl={companyLogoUrl} name={companyName} height={30} wide />
         </Link>
         <nav aria-label="Navegação principal" className="hidden items-center gap-1 md:flex">
           {NAV.map((item) => {

@@ -8,7 +8,7 @@ export default function LandingPage() {
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center px-4 py-16">
       <div className="mb-6">
-        <BrandLogo height={64} />
+        <BrandLogo variant="stacked" height={150} />
       </div>
       <p className="mb-10 max-w-xl text-center text-foreground-muted">
         Agendamento online, gestão financeira e comunicação por WhatsApp em um só lugar,

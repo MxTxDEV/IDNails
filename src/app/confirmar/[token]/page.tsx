@@ -56,7 +56,7 @@ export default async function ConfirmAppointmentPage({ params }: { params: Promi
       <Card className="w-full">
         <CardContent className="space-y-5 py-6">
           <div className="flex flex-col items-center gap-2 text-center">
-            {appt.company.logoUrl && <CompanyLogo logoUrl={appt.company.logoUrl} name={appt.company.name} height={48} className="max-w-[160px]" />}
+            {appt.company.logoUrl && <CompanyLogo logoUrl={appt.company.logoUrl} name={appt.company.name} height={56} wide className="max-w-[200px]" />}
             <h1 className="text-xl font-semibold text-foreground">{firstName ? `${firstName}, confirme seu horário` : "Confirme seu horário"}</h1>
             <p className="text-sm text-foreground-muted">{appt.company.name}</p>
           </div>

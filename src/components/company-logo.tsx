@@ -1,5 +1,11 @@
 import { cn } from "@/lib/utils";
 
+// Logo padrão da empresa de demonstração (versão empilhada, quase quadrada).
+// Em faixas largas (sidebar, cabeçalhos) trocamos pela versão horizontal para
+// o texto continuar legível; logos enviadas pelo administrador não são tocadas.
+const DEFAULT_STACKED = "/logo-idnails-dark.png";
+const DEFAULT_HORIZONTAL = "/logo-idnails-horizontal.png";
+
 /**
  * Logo da empresa (tenant), configurável em /admin/settings. Sem logo
  * definida, cai para o nome da empresa em texto — nunca mostra a logo de
@@ -11,18 +17,22 @@ export function CompanyLogo({
   logoUrl,
   name,
   height = 28,
+  wide = false,
   className,
 }: {
   logoUrl?: string | null;
   name: string;
   height?: number;
+  /** true em faixas largas (sidebar, topo): usa a versão horizontal da logo padrão. */
+  wide?: boolean;
   className?: string;
 }) {
   if (logoUrl) {
+    const src = wide && logoUrl === DEFAULT_STACKED ? DEFAULT_HORIZONTAL : logoUrl;
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
-        src={logoUrl}
+        src={src}
         alt={name}
         style={{ height }}
         className={cn("w-auto max-w-[180px] object-contain", className)}

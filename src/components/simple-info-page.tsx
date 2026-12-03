@@ -16,7 +16,7 @@ export function SimpleInfoPage({ title, children }: { title: string; children: R
     <div className="ic-landing min-h-screen">
       <header className="mx-auto flex max-w-3xl items-center justify-between px-6 py-8 sm:px-10">
         <Link href="/sistema">
-          <BrandLogo height={24} />
+          <BrandLogo height={36} />
         </Link>
         <div className="flex items-center gap-3">
           <Link href="/sistema" className="flex items-center gap-1.5 text-sm text-[var(--ic-muted)] hover:text-[var(--ic-white)]">

@@ -7,7 +7,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
       <div className="w-full max-w-md">
         <div className="mb-8 flex items-center justify-center">
           <Link href="/">
-            <BrandLogo height={40} />
+            <BrandLogo variant="stacked" height={110} />
           </Link>
         </div>
         {children}
