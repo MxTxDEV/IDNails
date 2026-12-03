@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Minus, Plus, Trash2, Package, CalendarClock, X } from "lucide-react";
 import { NailPolish } from "@/components/icons/nail-polish";
@@ -15,7 +16,8 @@ import { Label } from "@/components/ui/label";
 import type { PaymentMethod } from "@prisma/client";
 
 type Professional = { id: string; name: string };
-type CatalogItem = { id: string; name: string; price: number; durationMinutes?: number };
+// stock: undefined = serviço; null = produto sem controle de estoque; número = saldo disponível.
+type CatalogItem = { id: string; name: string; price: number; durationMinutes?: number; stock?: number | null; minStock?: number };
 type Appointment = {
   id: string;
   customerId: string | null;
@@ -63,6 +65,7 @@ export function PdvClient({
   todaySales: TodaySale[];
   lockedProfessionalId?: string;
 }) {
+  const router = useRouter();
   const [professionalId, setProfessionalId] = useState(lockedProfessionalId ?? "");
   const [customerId, setCustomerId] = useState("");
   const [appointmentId, setAppointmentId] = useState<string | null>(null);
@@ -78,7 +81,19 @@ export function PdvClient({
   const discount = Math.min(Math.max(0, Number(discountInput) || 0), subtotal);
   const total = Math.max(0, subtotal - discount);
 
+  /** Saldo disponível de um produto (null = sem controle). A validação de verdade é do servidor; aqui é só pra não deixar o carrinho passar do saldo. */
+  function stockLimit(type: "SERVICE" | "PRODUCT", id: string): number | null {
+    if (type !== "PRODUCT") return null;
+    return products.find((p) => p.id === id)?.stock ?? null;
+  }
+
   function addToCart(type: "SERVICE" | "PRODUCT", item: CatalogItem) {
+    const limit = stockLimit(type, item.id);
+    const inCart = cart.find((l) => l.type === type && l.id === item.id)?.quantity ?? 0;
+    if (limit !== null && inCart + 1 > limit) {
+      toast.error(limit === 0 ? `"${item.name}" está sem estoque.` : `Só há ${limit} em estoque de "${item.name}".`);
+      return;
+    }
     setCart((prev) => {
       const existing = prev.find((l) => l.type === type && l.id === item.id);
       if (existing) {
@@ -89,6 +104,12 @@ export function PdvClient({
   }
 
   function changeQuantity(type: "SERVICE" | "PRODUCT", id: string, delta: number) {
+    const limit = stockLimit(type, id);
+    const current = cart.find((l) => l.type === type && l.id === id)?.quantity ?? 0;
+    if (delta > 0 && limit !== null && current + delta > limit) {
+      toast.error(`Só há ${limit} em estoque.`);
+      return;
+    }
     setCart((prev) =>
       prev
         .map((l) => (l.type === type && l.id === id ? { ...l, quantity: l.quantity + delta } : l))
@@ -133,6 +154,8 @@ export function PdvClient({
       });
       if (!result.ok) {
         toast.error(result.error);
+        // Pode ter sido falta de saldo (outra venda levou o item): recarrega o saldo na tela.
+        router.refresh();
         return;
       }
       toast.success(`Venda fechada — ${formatCurrency(total)}`);
@@ -141,7 +164,7 @@ export function PdvClient({
   }
 
   function cancelSale(id: string) {
-    if (!confirm("Cancelar essa venda? Os pagamentos e lançamentos financeiros vinculados serão removidos. Essa ação não pode ser desfeita.")) {
+    if (!confirm("Cancelar essa venda? Os pagamentos e lançamentos financeiros vinculados serão removidos. Os produtos voltam para o estoque. Essa ação não pode ser desfeita.")) {
       return;
     }
     startTransition(async () => {
@@ -290,9 +313,22 @@ export function PdvClient({
                   key={item.id}
                   type="button"
                   onClick={() => addToCart(catalogTab, item)}
-                  className="flex items-center justify-between rounded-xl border bg-[var(--surface-subtle)] p-3 text-left text-sm transition-colors hover:bg-[var(--surface-subtle-hover)]"
+                  disabled={catalogTab === "PRODUCT" && item.stock !== undefined && item.stock !== null && item.stock <= 0}
+                  className="flex items-center justify-between gap-2 rounded-xl border bg-[var(--surface-subtle)] p-3 text-left text-sm transition-colors hover:bg-[var(--surface-subtle-hover)] disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  <span className="text-foreground">{item.name}</span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-foreground">{item.name}</span>
+                    {catalogTab === "PRODUCT" && item.stock !== undefined && item.stock !== null && (
+                      <span
+                        className={cn(
+                          "block text-xs",
+                          item.stock <= 0 ? "text-danger" : item.minStock && item.stock <= item.minStock ? "text-warning" : "text-foreground-muted"
+                        )}
+                      >
+                        {item.stock <= 0 ? "Sem estoque" : `${item.stock} em estoque`}
+                      </span>
+                    )}
+                  </span>
                   <span className="font-medium text-secondary-light">{formatCurrency(item.price)}</span>
                 </button>
               ))}

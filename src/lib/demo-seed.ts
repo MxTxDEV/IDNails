@@ -41,6 +41,17 @@ const SERVICES = [
   { slug: "hidratacao-maos", name: "Hidratação das Mãos", description: "Tratamento hidratante para mãos e cutículas", price: 35, durationMinutes: 30 },
 ];
 
+// Produtos de balcão com estoque inicial (saldo, mínimo, custo, preço). Um deles
+// já nasce abaixo do mínimo e outro zerado, pra a tela de Estoque mostrar os alertas.
+const PRODUCTS = [
+  { slug: "esmalte-rosa-nude", name: "Esmalte Rosa Nude", price: 14.9, cost: 6.5, stock: 24, min: 6 },
+  { slug: "esmalte-vermelho-classico", name: "Esmalte Vermelho Clássico", price: 14.9, cost: 6.5, stock: 4, min: 6 },
+  { slug: "base-fortalecedora", name: "Base Fortalecedora", price: 29.9, cost: 13.2, stock: 12, min: 4 },
+  { slug: "oleo-cuticulas", name: "Óleo de Cutículas", price: 19.9, cost: 8, stock: 15, min: 5 },
+  { slug: "lixa-profissional", name: "Lixa Profissional (kit 5)", price: 12, cost: 4.2, stock: 0, min: 5 },
+  { slug: "top-coat-brilho", name: "Top Coat Brilho Gel", price: 34.9, cost: 15.5, stock: 8, min: 3 },
+];
+
 const CUSTOMERS = [
   "Ana Silva", "Mariana Oliveira", "Beatriz Santos", "Carla Mendes", "Rafaela Souza",
   "Larissa Almeida", "Bruna Costa", "Fernanda Rocha", "Tatiane Barros", "Gabriela Lima",
@@ -73,6 +84,21 @@ export async function runDemoSeed(companyId: string) {
         create: { id, companyId, name: s.name, description: s.description, price: s.price, durationMinutes: s.durationMinutes },
       })
     );
+  }
+
+  // --- Produtos com estoque inicial (movimentação de entrada no razão) -----------
+  for (const p of PRODUCTS) {
+    const id = `${DEMO_PREFIX}${companyId}-prd-${p.slug}`;
+    const exists = await prisma.product.findUnique({ where: { id }, select: { id: true } });
+    if (exists) continue;
+    await prisma.product.create({
+      data: { id, companyId, name: p.name, price: p.price, costPrice: p.cost, minStock: p.min, stockQuantity: p.stock, trackStock: true },
+    });
+    if (p.stock > 0) {
+      await prisma.stockMovement.create({
+        data: { companyId, productId: id, type: "ENTRY", quantity: p.stock, balanceAfter: p.stock, unitCost: p.cost, note: "Estoque inicial (demonstração)" },
+      });
+    }
   }
 
   // Habilita todos os serviços para os profissionais ativos.
@@ -226,7 +252,7 @@ export async function runDemoSeed(companyId: string) {
     }
   }
 
-  return { services: services.length, customers: customers.length, appointments: created };
+  return { services: services.length, products: PRODUCTS.length, customers: customers.length, appointments: created };
 }
 
 /**
@@ -247,6 +273,8 @@ export async function removeDemoData(companyId: string) {
   const professionalServices = await prisma.professionalService.deleteMany({
     where: { serviceId: { startsWith: prefix } },
   });
+  const stockMovements = await prisma.stockMovement.deleteMany({ where: { productId: { startsWith: prefix }, companyId } });
+  const products = await prisma.product.deleteMany({ where: demoId });
   const services = await prisma.service.deleteMany({ where: demoId });
   const customers = await prisma.customer.deleteMany({ where: demoId });
 
@@ -256,6 +284,8 @@ export async function removeDemoData(companyId: string) {
     appointmentServices: appointmentServices.count,
     appointments: appointments.count,
     professionalServices: professionalServices.count,
+    stockMovements: stockMovements.count,
+    products: products.count,
     services: services.count,
     customers: customers.count,
   };

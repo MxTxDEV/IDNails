@@ -1,5 +1,6 @@
 import { requireAdminContext } from "@/lib/require-admin";
 import { getDashboardAlerts } from "@/lib/data/dashboard";
+import { countStockAlerts } from "@/lib/data/stock";
 import {
   getProfessionalPerformance,
   getCustomerInsights,
@@ -39,7 +40,7 @@ export default async function DashboardPage({
   // Login de profissional vê só as próprias métricas — nunca faturamento/desempenho de outro profissional.
   const professionalId = user.role === "PROFESSIONAL" ? (user.professionalId ?? undefined) : undefined;
 
-  const [overview, series, services, agenda, next, occupancy, performance, customers, alertsRaw, activity] = await Promise.all([
+  const [overview, series, services, agenda, next, occupancy, performance, customers, alertsRaw, activity, stockAlerts] = await Promise.all([
     getDashboardOverview(user.companyId, period, professionalId),
     getRevenueTimeSeries(user.companyId, period, professionalId),
     getServiceBreakdown(user.companyId, period, professionalId),
@@ -50,6 +51,8 @@ export default async function DashboardPage({
     getCustomerInsights(user.companyId, period, professionalId),
     getDashboardAlerts(user.companyId, professionalId),
     getRecentActivity(user.companyId, 8, professionalId),
+    // Estoque é gestão do admin — login de profissional não vê esse alerta.
+    professionalId ? Promise.resolve({ out: 0, low: 0 }) : countStockAlerts(user.companyId),
   ]);
 
   const alerts = [
@@ -61,6 +64,8 @@ export default async function DashboardPage({
     overview.noShowCount > 0 && { text: `${overview.noShowCount} falta(s) no período`, href: "/admin/appointments" },
     alertsRaw.overdueExpenses > 0 && { text: `${alertsRaw.overdueExpenses} despesa(s) vencida(s)`, href: "/admin/financial/expenses" },
     alertsRaw.goalsAtRiskCount > 0 && { text: `${alertsRaw.goalsAtRiskCount} meta(s) em risco`, href: "/admin/goals" },
+    stockAlerts.out > 0 && { text: `${stockAlerts.out} produto(s) sem estoque`, href: "/admin/stock?filtro=zerado" },
+    stockAlerts.low > 0 && { text: `${stockAlerts.low} produto(s) com estoque baixo`, href: "/admin/stock?filtro=baixo" },
     alertsRaw.unpaidCompleted > 0 && {
       text: `${alertsRaw.unpaidCompleted} atendimento(s) concluído(s) sem pagamento registrado`,
       href: "/admin/appointments?range=month",

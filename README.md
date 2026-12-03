@@ -6,13 +6,34 @@ de conflitos, portal do cliente, comunicação por WhatsApp, financeiro
 
 Identidade visual: **tema único, claro** (fundo rosa-clarinho `#FFF5F8`, superfícies
 brancas, ameixa `#3A1D2B` no texto e rosa-escuro `#BE185D` como cor de marca). Não existe
-modo escuro. Os tokens ficam todos em `src/app/globals.css`. A logo e os ícones atuais
-(`public/logo-idnails-dark.png`, `public/icon-*.png`) são provisórios, só texto com uma gota
-de esmalte; substitua pelos arquivos finais mantendo os mesmos nomes.
+modo escuro. Os tokens ficam todos em `src/app/globals.css`. A logo é a oficial do ID Nails,
+em duas versões: empilhada (`public/logo-idnails-dark.png`, login e home) e horizontal
+(`public/logo-idnails-horizontal.png`, menu, rodapé e cabeçalhos). Os ícones do app
+(`public/icon-*.png`, `src/app/icon.png`, `src/app/apple-icon.png`) usam só a unha.
 
 > Derivado do iCortes (gestão de barbearia): mesma arquitetura, com o vocabulário
 > trocado para esmalteria — "barbeiro" virou "profissional" e os serviços de demonstração
 > são de unhas.
+
+## Estoque
+
+Cada produto tem controle de estoque (liga/desliga), estoque mínimo e custo médio.
+Em **Estoque** (`/admin/stock`, só ADMIN) ficam o saldo, o valor parado, os alertas de
+estoque baixo/zerado e as ações **Entrada**, **Saída** (uso, perda, vencimento) e
+**Ajuste de inventário** (informa a contagem física; o sistema grava a diferença).
+
+- Tudo passa por um **livro-razão** (`StockMovement`): nunca se edita nem apaga uma
+  movimentação; erro se corrige com outra movimentação. Cada linha guarda a quantidade
+  com sinal e o saldo logo depois.
+- O saldo (`Product.stockQuantity`) é atualizado **na mesma transação** da movimentação,
+  com a linha do produto travada (`FOR UPDATE`) — duas vendas simultâneas do último item
+  não passam as duas. O saldo nunca fica negativo (checado na aplicação e por `CHECK` no banco).
+- O **PDV** baixa o estoque ao fechar a venda, bloqueia quantidade acima do saldo e
+  **devolve** ao estoque quando a venda é cancelada (lendo o que o razão baixou).
+- Custo médio ponderado recalculado a cada entrada com custo informado.
+- Produtos que já existiam antes do módulo ficam **sem controle** até o admin ligá-lo;
+  produtos novos nascem com controle ligado. Regras puras em `src/lib/stock.ts` (testadas
+  em `src/lib/__tests__/stock.test.ts`); parte transacional em `src/lib/stock-ledger.ts`.
 
 ## Stack
 

@@ -28,7 +28,14 @@ export async function getPdvBootstrapData(companyId: string, professionalId?: st
   return {
     professionals,
     services: services.map((s) => ({ id: s.id, name: s.name, price: toNumber(s.price), durationMinutes: s.durationMinutes })),
-    products: products.map((p) => ({ id: p.id, name: p.name, price: toNumber(p.price) })),
+    products: products.map((p) => ({
+      id: p.id,
+      name: p.name,
+      price: toNumber(p.price),
+      // null = sem controle de estoque (vende sem limite); número = saldo disponível.
+      stock: p.trackStock ? p.stockQuantity : null,
+      minStock: p.minStock,
+    })),
     todayAppointments: todayAppointments.map((a) => ({
       id: a.id,
       customerId: a.customerId,

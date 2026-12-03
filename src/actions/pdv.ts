@@ -9,6 +9,8 @@ import { logAudit } from "@/lib/audit";
 import { toNumber } from "@/lib/serialize";
 import { sendServiceThanksIfDue } from "@/lib/service-thanks";
 import { actionError, actionSuccess, type ActionResult } from "@/lib/action-helpers";
+import { applyStockMovement } from "@/lib/stock-ledger";
+import { groupProductDemand } from "@/lib/stock";
 
 const saleItemSchema = z.object({
   type: z.enum(["SERVICE", "PRODUCT"]),
@@ -125,6 +127,23 @@ export async function createSaleAction(input: CreateSaleInput): Promise<ActionRe
         },
       });
 
+      // Baixa de estoque dos produtos com controle ligado, na MESMA transação da
+      // venda: se faltar saldo (ex.: outra venda levou o último item no meio
+      // tempo), a venda inteira é desfeita junto. Produtos em ordem de id pra
+      // duas vendas simultâneas travarem as linhas na mesma ordem (sem deadlock).
+      const demand = groupProductDemand(data.items);
+      for (const productId of [...demand.keys()].sort()) {
+        if (!productMap.get(productId)!.trackStock) continue;
+        await applyStockMovement(tx, {
+          companyId: user.companyId,
+          productId,
+          type: "SALE",
+          delta: -demand.get(productId)!,
+          saleId: created.id,
+          userId: user.id,
+        });
+      }
+
       if (data.customerId) {
         await tx.payment.create({
           data: {
@@ -185,6 +204,8 @@ export async function createSaleAction(input: CreateSaleInput): Promise<ActionRe
     }
 
     revalidatePath("/admin/pdv");
+    revalidatePath("/admin/stock");
+    revalidatePath("/admin/products");
     revalidatePath("/admin/appointments");
     revalidatePath("/admin/financial");
     revalidatePath("/admin/goals");
@@ -212,11 +233,36 @@ export async function cancelSaleAction(saleId: string): Promise<ActionResult> {
     if (!sale) return actionError(new Error("Venda não encontrada."));
     if (sale.status === "CANCELLED") return actionError(new Error("Essa venda já foi cancelada."));
 
-    await prisma.$transaction([
-      prisma.financialTransaction.deleteMany({ where: { saleId, companyId: user.companyId } }),
-      prisma.payment.deleteMany({ where: { saleId, companyId: user.companyId } }),
-      prisma.sale.update({ where: { id: saleId }, data: { status: "CANCELLED", cancelledAt: new Date() } }),
-    ]);
+    await prisma.$transaction(async (tx) => {
+      // Só cancela se ainda estiver COMPLETED: dois cliques/abas não devolvem o estoque duas vezes.
+      const claimed = await tx.sale.updateMany({
+        where: { id: saleId, companyId: user.companyId, status: "COMPLETED" },
+        data: { status: "CANCELLED", cancelledAt: new Date() },
+      });
+      if (claimed.count === 0) throw new Error("Essa venda já foi cancelada.");
+
+      await tx.financialTransaction.deleteMany({ where: { saleId, companyId: user.companyId } });
+      await tx.payment.deleteMany({ where: { saleId, companyId: user.companyId } });
+
+      // Devolve exatamente o que a venda baixou (lê o razão, não o carrinho):
+      // vale mesmo que o controle de estoque do produto tenha sido desligado depois.
+      const sold = await tx.stockMovement.findMany({
+        where: { saleId, companyId: user.companyId, type: "SALE" },
+        orderBy: { productId: "asc" },
+        select: { productId: true, quantity: true },
+      });
+      for (const movement of sold) {
+        await applyStockMovement(tx, {
+          companyId: user.companyId,
+          productId: movement.productId,
+          type: "SALE_REVERSAL",
+          delta: -movement.quantity,
+          saleId,
+          note: "Venda cancelada",
+          userId: user.id,
+        });
+      }
+    });
 
     await logAudit({
       companyId: user.companyId,
@@ -231,6 +277,8 @@ export async function cancelSaleAction(saleId: string): Promise<ActionResult> {
   }
 
   revalidatePath("/admin/pdv");
+  revalidatePath("/admin/stock");
+  revalidatePath("/admin/products");
   revalidatePath("/admin/financial");
   revalidatePath("/admin/goals");
   revalidatePath("/admin/dashboard");

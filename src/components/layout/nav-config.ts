@@ -18,6 +18,7 @@ import {
   UserCog2,
   ShoppingCart,
   Package,
+  Boxes,
   KeyRound,
   ClipboardList,
   Repeat,
@@ -49,6 +50,7 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
       { label: "Profissionais", href: "/admin/professionals", icon: UserCog },
       { label: "Serviços", href: "/admin/services", icon: NailPolish },
       { label: "Produtos", href: "/admin/products", icon: Package },
+      { label: "Estoque", href: "/admin/stock", icon: Boxes, adminOnly: true },
     ],
   },
   {

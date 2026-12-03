@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ProductForm } from "./product-form";
 import { ToggleActiveButton } from "../services/toggle-active-button";
 import { requireAdminContext } from "@/lib/require-admin";
+import { STOCK_STATUS_LABEL, stockStatus } from "@/lib/stock";
 
 export default async function ProductsPage() {
   const user = await requireAdminContext();
@@ -36,6 +37,7 @@ export default async function ProductsPage() {
                 <TableRow>
                   <TableHead>Produto</TableHead>
                   <TableHead>Preço</TableHead>
+                  <TableHead>Estoque</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead />
                   <TableHead />
@@ -46,6 +48,9 @@ export default async function ProductsPage() {
                   <TableRow key={p.id}>
                     <TableCell className="font-medium text-foreground">{p.name}</TableCell>
                     <TableCell className="text-foreground-muted">{formatCurrency(p.price.toString())}</TableCell>
+                    <TableCell>
+                      <StockCell product={p} />
+                    </TableCell>
                     <TableCell>
                       <Badge variant={p.active ? "success" : "muted"}>{p.active ? "Ativo" : "Inativo"}</Badge>
                     </TableCell>
@@ -69,10 +74,23 @@ export default async function ProductsPage() {
             <CardTitle>Novo produto</CardTitle>
           </CardHeader>
           <CardContent>
-            <ProductForm action={createProductAction} />
+            <ProductForm action={createProductAction} mode="create" />
           </CardContent>
         </Card>
       </div>
     </div>
+  );
+}
+
+const STOCK_BADGE = { ok: "success", low: "warning", out: "danger", untracked: "muted" } as const;
+
+function StockCell({ product }: { product: { trackStock: boolean; stockQuantity: number; minStock: number } }) {
+  const status = stockStatus(product);
+  if (status === "untracked") return <span className="text-foreground-muted">—</span>;
+  return (
+    <span className="inline-flex items-center gap-2">
+      <span className="font-medium tabular-nums text-foreground">{product.stockQuantity}</span>
+      {status !== "ok" && <Badge variant={STOCK_BADGE[status]} className="whitespace-nowrap">{STOCK_STATUS_LABEL[status]}</Badge>}
+    </span>
   );
 }
