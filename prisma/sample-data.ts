@@ -1,22 +1,22 @@
-import { runDemoSeed, removeDemoData } from "../src/lib/demo-seed";
+import { runSampleData, removeSampleData } from "../src/lib/sample-data";
 import { prisma } from "../src/lib/prisma";
 
 /**
- * Popula (ou remove) os dados de demonstração para a empresa mais antiga
+ * Popula (ou remove) os dados de exemplo (serviços, produtos, clientes e atendimentos) para a empresa mais antiga
  * cadastrada (ambiente local de desenvolvimento costuma ter só uma).
- *   pnpm db:seed:demo          -> cria serviços, clientes e atendimentos
- *   pnpm db:seed:demo --remove -> apaga tudo que foi criado por ele
+ *   pnpm db:sample-data          -> cria serviços, clientes e atendimentos
+ *   pnpm db:sample-data --remove -> apaga tudo que foi criado por ele
  */
 const remove = process.argv.includes("--remove");
 
 async function main() {
   const company = await prisma.company.findFirstOrThrow({ orderBy: { createdAt: "asc" }, select: { id: true } });
-  return remove ? removeDemoData(company.id) : runDemoSeed(company.id);
+  return remove ? removeSampleData(company.id) : runSampleData(company.id);
 }
 
 main()
   .then((result) => {
-    console.log(remove ? "Dados de demonstração removidos:" : "Dados de demonstração criados:");
+    console.log(remove ? "Dados de exemplo removidos:" : "Dados de exemplo criados:");
     console.table(result);
   })
   .catch((e) => {

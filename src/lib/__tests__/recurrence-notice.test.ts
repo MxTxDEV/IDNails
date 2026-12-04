@@ -43,7 +43,7 @@ describe("recurrence-notice", () => {
   it("monthlyRecurrenceMessage lista as datas de cada série", () => {
     const text = monthlyRecurrenceMessage({
       customerName: "André",
-      companyName: "IDNails Demo",
+      companyName: "IDNails",
       monthLabel: "Outubro de 2026",
       series: [
         { serviceName: "Manicure Simples", professionalName: "Rafael", frequencyLabel: "A cada 7 dias", dates: [wall(2026, 10, 9, 15), wall(2026, 10, 16, 15)] },
@@ -52,7 +52,7 @@ describe("recurrence-notice", () => {
     });
     expect(text).toContain("Olá, André!");
     expect(text).toContain("horários marcados em Outubro de 2026");
-    expect(text).toContain("IDNails Demo");
+    expect(text).toContain("IDNails");
     expect(text).toContain("• sex, 09/10 às 15:00");
     expect(text).toContain("• sex, 16/10 às 15:00");
     expect(text).toContain("• sáb, 10/10 às 10:00");
@@ -62,7 +62,7 @@ describe("recurrence-notice", () => {
   it("monthlyRecurrenceMessage inclui horários avulsos, com ou sem recorrência", () => {
     const withSeries = monthlyRecurrenceMessage({
       customerName: "Ana",
-      companyName: "Demo",
+      companyName: "IDNails",
       monthLabel: "Outubro de 2026",
       series: [{ serviceName: "Manicure", professionalName: "Marcos", frequencyLabel: "Toda semana", dates: [wall(2026, 10, 9, 15)] }],
       singles: [{ start: wall(2026, 10, 20, 11, 30), serviceName: "Pedicure", professionalName: "Arthur" }],
@@ -72,7 +72,7 @@ describe("recurrence-notice", () => {
 
     const onlySingles = monthlyRecurrenceMessage({
       customerName: "Ana",
-      companyName: "Demo",
+      companyName: "IDNails",
       monthLabel: "Outubro de 2026",
       series: [],
       singles: [{ start: wall(2026, 10, 20, 11, 30), serviceName: "Pedicure", professionalName: "Arthur" }],

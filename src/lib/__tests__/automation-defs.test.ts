@@ -92,7 +92,7 @@ describe("público e escolha da regra", () => {
 });
 
 describe("rodapé com o link de agendamento", () => {
-  const link = "https://idnails.idsystem.cloud/agendar/idnails-demo";
+  const link = "https://idnails.idsystem.cloud/agendar/idnails";
   const base = { enabled: true, text: DEFAULT_FOOTER_TEXT, link, templateUsesLink: false };
   it("anexa ao fim da mensagem", () => {
     expect(applyFooter("Olá!", base)).toBe(`Olá!\n\n📲 Agende seu horário: ${link}`);

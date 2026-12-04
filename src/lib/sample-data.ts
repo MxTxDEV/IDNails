@@ -2,17 +2,23 @@ import { prisma } from "@/lib/prisma";
 import type { AppointmentStatus, PaymentMethod } from "@prisma/client";
 
 /**
- * Dados de DEMONSTRAÇÃO: catálogo de serviços ampliado, clientes e um
+ * Dados de EXEMPLO: catálogo de serviços ampliado, clientes e um
  * histórico de atendimentos com pagamentos — para o sistema ter conteúdo
  * real de exercitar (dashboard, calendário, relatórios, financeiro).
  *
  * Separado de `runSeed` (dados essenciais do sistema) de propósito: aqui é
- * conteúdo descartável. Tudo usa IDs determinísticos com prefixo `demo-`,
+ * conteúdo descartável. Tudo usa IDs determinísticos com prefixo `seed-`,
  * então rodar duas vezes atualiza em vez de duplicar, e dá para remover
- * tudo depois filtrando por esse prefixo — ver `removeDemoData()`.
+ * tudo depois filtrando por esse prefixo — ver `removeSampleData()`.
  */
 
-const DEMO_PREFIX = "demo-";
+const NEW_PREFIX = "seed-";
+/**
+ * Prefixo usado antes da renomeação. Os registros já gravados no banco
+ * mantêm esses IDs (são chaves internas, nunca aparecem na tela), então a
+ * remoção continua reconhecendo os dois prefixos.
+ */
+const LEGACY_PREFIX = "demo-";
 
 /** PRNG com semente fixa: as execuções geram sempre o mesmo conjunto. */
 function makeRandom(seed: number) {
@@ -70,13 +76,20 @@ function timeOn(day: Date, minutesFromMidnight: number) {
   return new Date(day.getTime() + minutesFromMidnight * 60_000);
 }
 
-export async function runDemoSeed(companyId: string) {
+export async function runSampleData(companyId: string) {
   const random = makeRandom(20260827);
+  // Bancos que já receberam os dados com o prefixo antigo continuam usando
+  // os mesmos IDs, para rodar de novo atualizar em vez de duplicar.
+  const hasLegacy = !!(await prisma.service.findFirst({
+    where: { companyId, id: { startsWith: `${LEGACY_PREFIX}${companyId}-` } },
+    select: { id: true },
+  }));
+  const SAMPLE_PREFIX = hasLegacy ? LEGACY_PREFIX : NEW_PREFIX;
 
   // --- Catálogo de serviços -------------------------------------------------
   const services = [];
   for (const s of SERVICES) {
-    const id = `${DEMO_PREFIX}${companyId}-svc-${s.slug}`;
+    const id = `${SAMPLE_PREFIX}${companyId}-svc-${s.slug}`;
     services.push(
       await prisma.service.upsert({
         where: { id },
@@ -88,7 +101,7 @@ export async function runDemoSeed(companyId: string) {
 
   // --- Produtos com estoque inicial (movimentação de entrada no razão) -----------
   for (const p of PRODUCTS) {
-    const id = `${DEMO_PREFIX}${companyId}-prd-${p.slug}`;
+    const id = `${SAMPLE_PREFIX}${companyId}-prd-${p.slug}`;
     const exists = await prisma.product.findUnique({ where: { id }, select: { id: true } });
     if (exists) continue;
     await prisma.product.create({
@@ -96,7 +109,7 @@ export async function runDemoSeed(companyId: string) {
     });
     if (p.stock > 0) {
       await prisma.stockMovement.create({
-        data: { companyId, productId: id, type: "ENTRY", quantity: p.stock, balanceAfter: p.stock, unitCost: p.cost, note: "Estoque inicial (demonstração)" },
+        data: { companyId, productId: id, type: "ENTRY", quantity: p.stock, balanceAfter: p.stock, unitCost: p.cost, note: "Estoque inicial (exemplo)" },
       });
     }
   }
@@ -104,7 +117,7 @@ export async function runDemoSeed(companyId: string) {
   // Habilita todos os serviços para os profissionais ativos.
   const professionals = await prisma.professional.findMany({ where: { companyId, active: true }, orderBy: { name: "asc" } });
   if (professionals.length === 0) {
-    throw new Error("Nenhum profissional ativo encontrado — rode o seed principal antes do seed de demonstração.");
+    throw new Error("Nenhum profissional ativo encontrado — rode o seed principal antes do seed de dados de exemplo.");
   }
   for (const professional of professionals) {
     for (const service of services) {
@@ -127,7 +140,7 @@ export async function runDemoSeed(companyId: string) {
         where: { companyId_whatsapp: { companyId, whatsapp } },
         update: {},
         create: {
-          id: `${DEMO_PREFIX}${companyId}-cus-${String(i).padStart(3, "0")}`,
+          id: `${SAMPLE_PREFIX}${companyId}-cus-${String(i).padStart(3, "0")}`,
           companyId,
           fullName,
           whatsapp,
@@ -175,7 +188,7 @@ export async function runDemoSeed(companyId: string) {
           status = random() < 0.65 ? "CONFIRMED" : "PENDING";
         }
 
-        const id = `${DEMO_PREFIX}${companyId}-apt-${String(appointmentSeq++).padStart(5, "0")}`;
+        const id = `${SAMPLE_PREFIX}${companyId}-apt-${String(appointmentSeq++).padStart(5, "0")}`;
         const price = Number(service.price);
 
         await prisma.appointment.upsert({
@@ -212,7 +225,7 @@ export async function runDemoSeed(companyId: string) {
         // Pagamento + lançamento financeiro para atendimentos concluídos.
         if (status === "COMPLETED") {
           const seqSuffix = String(appointmentSeq - 1).padStart(5, "0");
-          const paymentId = `${DEMO_PREFIX}${companyId}-pay-${seqSuffix}`;
+          const paymentId = `${SAMPLE_PREFIX}${companyId}-pay-${seqSuffix}`;
           const method = PAYMENT_METHODS[Math.floor(random() * PAYMENT_METHODS.length)];
           await prisma.payment.upsert({
             where: { id: paymentId },
@@ -227,7 +240,7 @@ export async function runDemoSeed(companyId: string) {
               paidAt: endTime,
             },
           });
-          const ftxId = `${DEMO_PREFIX}${companyId}-ftx-${seqSuffix}`;
+          const ftxId = `${SAMPLE_PREFIX}${companyId}-ftx-${seqSuffix}`;
           await prisma.financialTransaction.upsert({
             where: { id: ftxId },
             update: {},
@@ -256,27 +269,29 @@ export async function runDemoSeed(companyId: string) {
 }
 
 /**
- * Remove tudo que `runDemoSeed` criou, identificado pelo prefixo `demo-`.
+ * Remove tudo que `runSampleData` criou, identificado pelo prefixo `seed-`
+ * (ou pelo prefixo antigo, em bancos populados antes da renomeação).
  * A ordem respeita as foreign keys: primeiro o que aponta para o
  * agendamento, depois o agendamento, e só então serviços e clientes.
  */
-export async function removeDemoData(companyId: string) {
-  const prefix = `${DEMO_PREFIX}${companyId}-`;
-  const demoId = { id: { startsWith: prefix }, companyId };
+export async function removeSampleData(companyId: string) {
+  const prefixes = [NEW_PREFIX, LEGACY_PREFIX].map((p) => `${p}${companyId}-`);
+  const startsWithAny = (field: string) => prefixes.map((prefix) => ({ [field]: { startsWith: prefix } }));
+  const sampleId = { OR: startsWithAny("id"), companyId };
 
-  const financialTransactions = await prisma.financialTransaction.deleteMany({ where: demoId });
-  const payments = await prisma.payment.deleteMany({ where: demoId });
+  const financialTransactions = await prisma.financialTransaction.deleteMany({ where: sampleId });
+  const payments = await prisma.payment.deleteMany({ where: sampleId });
   const appointmentServices = await prisma.appointmentService.deleteMany({
-    where: { appointmentId: { startsWith: prefix } },
+    where: { OR: startsWithAny("appointmentId") },
   });
-  const appointments = await prisma.appointment.deleteMany({ where: demoId });
+  const appointments = await prisma.appointment.deleteMany({ where: sampleId });
   const professionalServices = await prisma.professionalService.deleteMany({
-    where: { serviceId: { startsWith: prefix } },
+    where: { OR: startsWithAny("serviceId") },
   });
-  const stockMovements = await prisma.stockMovement.deleteMany({ where: { productId: { startsWith: prefix }, companyId } });
-  const products = await prisma.product.deleteMany({ where: demoId });
-  const services = await prisma.service.deleteMany({ where: demoId });
-  const customers = await prisma.customer.deleteMany({ where: demoId });
+  const stockMovements = await prisma.stockMovement.deleteMany({ where: { OR: startsWithAny("productId"), companyId } });
+  const products = await prisma.product.deleteMany({ where: sampleId });
+  const services = await prisma.service.deleteMany({ where: sampleId });
+  const customers = await prisma.customer.deleteMany({ where: sampleId });
 
   return {
     financialTransactions: financialTransactions.count,

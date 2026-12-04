@@ -15,22 +15,22 @@ export default async function LoginPage() {
   if (user) redirect(user.role === "SUPERADMIN" ? "/superadmin/dashboard" : "/admin/dashboard");
 
   // Autoconfiguração: se o banco ainda não tem nenhum administrador de
-  // empresa (primeiro acesso em um ambiente novo), popula a empresa de
-  // demonstração inteira. Já em bancos com empresas reais (produção
+  // empresa (primeiro acesso em um ambiente novo), popula a empresa
+  // inteira. Já em bancos com empresas reais (produção
   // existente antes do multi-tenant), isso não roda de novo — mas o
   // SUPERADMIN da plataforma precisa existir de qualquer forma, então é
   // garantido separadamente (idempotente, custo desprezível).
   const adminCount = await prisma.user.count({ where: { role: "ADMIN" } });
   if (adminCount === 0) {
     const result = await runSeed();
-    // Só existe esse instante para capturar a senha gerada das contas demo — depois só o hash
+    // Só existe esse instante para capturar a senha gerada das contas da empresa — depois só o hash
     // fica salvo. Vai para o log do servidor (Coolify/VPS), nunca pro cliente.
     if (result.credentials.superAdmin) {
       console.log(`[seed] Super Admin criado: ${result.credentials.superAdmin.email}`);
     }
     if (result.credentials.companyAccounts) {
       console.log(
-        `[seed] Empresa demo (${result.company}) — contas criadas: ${result.credentials.companyAccounts.emails.join(", ")} / senha: ${result.credentials.companyAccounts.password}`
+        `[seed] Empresa (${result.company}) — contas criadas: ${result.credentials.companyAccounts.emails.join(", ")} / senha: ${result.credentials.companyAccounts.password}`
       );
     }
   } else {

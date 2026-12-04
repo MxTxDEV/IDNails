@@ -12,7 +12,7 @@ em duas versões: empilhada (`public/logo-idnails-dark.png`, login e home) e hor
 (`public/icon-*.png`, `src/app/icon.png`, `src/app/apple-icon.png`) usam só a unha.
 
 > Derivado do iCortes (gestão de barbearia): mesma arquitetura, com o vocabulário
-> trocado para esmalteria — "barbeiro" virou "profissional" e os serviços de demonstração
+> trocado para esmalteria — "barbeiro" virou "profissional" e os serviços de exemplo
 > são de unhas.
 
 ## Estoque
@@ -59,7 +59,7 @@ pnpm run dev
 
 Acesse `http://localhost:3000`:
 
-- **Painel administrativo** (`/login`, empresa IDNails Demo): `demo@nailpro.com` / `nailpro123`
+- **Painel administrativo** (`/login`, empresa IDNails): `idnails@nailpro.com` / `nailpro123`
 - **SuperAdmin** (`/login`, plataforma): `italoplaylist@gmail.com` — criado sozinho na subida do
   servidor; a senha inicial é a combinada com o dono do projeto (troque no primeiro acesso)
 - **Portal do cliente** (`/portal/login`): informe um WhatsApp; em

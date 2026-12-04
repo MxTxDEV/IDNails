@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-// Logo padrão da empresa de demonstração (versão empilhada, quase quadrada).
+// Logo padrão da empresa padrão (versão empilhada, quase quadrada).
 // Em faixas largas (sidebar, cabeçalhos) trocamos pela versão horizontal para
 // o texto continuar legível; logos enviadas pelo administrador não são tocadas.
 const DEFAULT_STACKED = "/logo-idnails-dark.png";

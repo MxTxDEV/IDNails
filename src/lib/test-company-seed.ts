@@ -1,19 +1,19 @@
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
-import { runDemoSeed } from "@/lib/demo-seed";
+import { runSampleData } from "@/lib/sample-data";
 import { generateSeedPassword } from "@/lib/seed-credentials";
 
 /**
  * Cria uma empresa de TESTE completa (idempotente via upsert): admin, 3
  * profissionais com horário de trabalho definido, e então reaproveita
- * `runDemoSeed` — o mesmo gerador usado para popular uma empresa real com
- * dados de demonstração — para o catálogo de serviços (12 tipos de serviço),
+ * `runSampleData` — o mesmo gerador usado para popular uma empresa real com
+ * dados de exemplo — para o catálogo de serviços (12 tipos de serviço),
  * ~24 clientes e o histórico de atendimentos (45 dias pra trás, 10 pra
  * frente, com pagamentos para os concluídos). Só a criação da empresa e
- * dos profissionais é específica daqui; o resto é o gerador de demo já testado.
+ * dos profissionais é específica daqui; o resto é o gerador de dados de exemplo já testado.
  *
  * Útil para explorar dashboard, calendário, financeiro e relatórios com
- * dados realistas sem mexer na empresa real (IDNails Demo). Usado
+ * dados realistas sem mexer na empresa real (IDNails). Usado
  * pelo script `db:seed:test-company`.
  */
 export async function runTestCompanySeed() {
@@ -88,13 +88,13 @@ export async function runTestCompanySeed() {
     create: { companyId: company.id, key: "shop_whatsapp", value: company.whatsapp ?? "" },
   });
 
-  const demo = await runDemoSeed(company.id);
+  const sample = await runSampleData(company.id);
 
   return {
     company: company.slug,
     admin: testAdminEmail,
     professionals: professionals.length,
-    ...demo,
+    ...sample,
     credentials: !adminExisted
       ? { password: sharedPassword, emails: [testAdminEmail, ...PROFESSIONALS_DATA.map((b) => `${b.slug}@nailpro.com`)] }
       : null,

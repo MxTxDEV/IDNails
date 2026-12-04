@@ -8,14 +8,14 @@ describe("templates de agendamento feito pela esmalteria", () => {
   it("horário avulso", () => {
     const text = appointmentScheduledByShopTemplate({
       customerName: "João",
-      companyName: "IDNails Demo",
+      companyName: "IDNails",
       date: "07/10/2026",
       time: "15:00",
       professionalName: "Marcos",
       services: ["Manicure", "Pedicure"],
       totalPrice: "80,00",
     });
-    expect(text).toContain("A IDNails Demo acabou de agendar um horário para você");
+    expect(text).toContain("A IDNails acabou de agendar um horário para você");
     expect(text).toContain("07/10/2026");
     expect(text).toContain("• Pedicure");
     expect(text).toContain("R$ 80,00");
@@ -24,7 +24,7 @@ describe("templates de agendamento feito pela esmalteria", () => {
   it("horário + recorrência", () => {
     const text = recurringScheduledByShopTemplate({
       customerName: "João",
-      companyName: "IDNails Demo",
+      companyName: "IDNails",
       serviceName: "Manicure Simples",
       professionalName: "Marcos",
       frequencyLabel: "Toda semana",
@@ -42,7 +42,7 @@ describe("templates de agendamento feito pela esmalteria", () => {
   it("lembrete das 7h: um ou vários horários", () => {
     const one = morningReminderTemplate({
       customerName: "João",
-      companyName: "Demo",
+      companyName: "IDNails",
       items: [{ time: "15:00", professionalName: "Marcos", services: ["Manicure"] }],
     });
     expect(one).toContain("Bom dia, João!");
@@ -51,7 +51,7 @@ describe("templates de agendamento feito pela esmalteria", () => {
 
     const many = morningReminderTemplate({
       customerName: "João",
-      companyName: "Demo",
+      companyName: "IDNails",
       items: [
         { time: "09:00", professionalName: "Marcos", services: ["Manicure"] },
         { time: "17:30", professionalName: "Arthur", services: ["Pedicure", "Hidratação"] },
@@ -64,14 +64,14 @@ describe("templates de agendamento feito pela esmalteria", () => {
   it("lembrete da manhã leva o link de confirmação (um ou vários horários)", () => {
     const one = morningReminderTemplate({
       customerName: "João",
-      companyName: "Demo",
+      companyName: "IDNails",
       items: [{ time: "15:00", professionalName: "Marcos", services: ["Manicure"], confirmUrl: "https://x.com/confirmar/aaa" }],
     });
     expect(one).toContain("✅ Confirme seu horário com um toque:\nhttps://x.com/confirmar/aaa");
 
     const many = morningReminderTemplate({
       customerName: "João",
-      companyName: "Demo",
+      companyName: "IDNails",
       items: [
         { time: "09:00", professionalName: "Marcos", services: ["Manicure"], confirmUrl: "https://x.com/confirmar/aaa" },
         { time: "17:30", professionalName: "Arthur", services: ["Pedicure"], confirmUrl: "https://x.com/confirmar/bbb" },
@@ -82,7 +82,7 @@ describe("templates de agendamento feito pela esmalteria", () => {
 
     const none = morningReminderTemplate({
       customerName: "João",
-      companyName: "Demo",
+      companyName: "IDNails",
       items: [{ time: "15:00", professionalName: "Marcos", services: ["Manicure"] }],
     });
     expect(none).not.toContain("Confirme");
@@ -91,7 +91,7 @@ describe("templates de agendamento feito pela esmalteria", () => {
 });
 
 describe("observação do agendamento nos lembretes", () => {
-  const base = { customerName: "João", companyName: "Demo", date: "07/10/2026", time: "15:00", professionalName: "Marcos", services: ["Manicure"], totalPrice: "45,00" };
+  const base = { customerName: "João", companyName: "IDNails", date: "07/10/2026", time: "15:00", professionalName: "Marcos", services: ["Manicure"], totalPrice: "45,00" };
 
   it("lembrete antes do horário mostra a observação", () => {
     const text = appointmentReminderTemplate({ ...base, notes: "manicure da filha Pedro", when: "amanhã" });
@@ -108,7 +108,7 @@ describe("observação do agendamento nos lembretes", () => {
   it("lembrete da manhã traz a observação de cada horário", () => {
     const text = morningReminderTemplate({
       customerName: "João",
-      companyName: "Demo",
+      companyName: "IDNails",
       items: [
         { time: "09:00", professionalName: "Marcos", services: ["Manicure"], notes: "manicure da filha Pedro" },
         { time: "15:00", professionalName: "Marcos", services: ["Pedicure"] },

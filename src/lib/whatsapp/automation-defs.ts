@@ -49,7 +49,7 @@ export type KindDef = {
 };
 
 const NOME: TemplateVariable = { key: "nome", label: "Nome do cliente", example: "João" };
-const ESMALTERIA: TemplateVariable = { key: "esmalteria", label: "Nome da esmalteria", example: "IDNails Demo" };
+const ESMALTERIA: TemplateVariable = { key: "esmalteria", label: "Nome da esmalteria", example: "IDNails" };
 const DATA: TemplateVariable = { key: "data", label: "Data do horário", example: "09/10/2026" };
 const HORA: TemplateVariable = { key: "hora", label: "Hora do horário", example: "15:00" };
 const PROFISSIONAL: TemplateVariable = { key: "profissional", label: "Profissional", example: "Marcos" };

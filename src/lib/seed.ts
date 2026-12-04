@@ -48,11 +48,11 @@ export async function ensureSuperAdmin(): Promise<{ email: string; created: bool
 
 /**
  * Popula os dados iniciais do sistema (idempotente via upsert): o SUPERADMIN
- * da plataforma e a empresa de demonstração "IDNails Demo" (admin,
+ * da plataforma e a empresa "IDNails" (admin,
  * profissionais Camila e Juliana, horários de trabalho e catálogo de serviços).
  * Usado pelo script `db:seed`.
  *
- * As senhas das contas da empresa demo são geradas aleatoriamente — só
+ * As senhas das contas da empresa são geradas aleatoriamente — só
  * retornadas em texto puro quando as contas são criadas nesta chamada
  * (upsert com `update: {}` nunca altera uma senha já existente).
  */
@@ -60,19 +60,19 @@ export async function runSeed() {
   const superAdmin = await ensureSuperAdmin();
 
   const company = await prisma.company.upsert({
-    where: { slug: "idnails-demo" },
+    where: { slug: "idnails" },
     update: {},
     create: {
       id: "company_default",
-      name: "IDNails Demo",
-      tradeName: "IDNails Demo",
-      slug: "idnails-demo",
+      name: "IDNails",
+      tradeName: "IDNails",
+      slug: "idnails",
       whatsapp: "+5500000000000",
       logoUrl: "/logo-idnails-dark.png",
     },
   });
 
-  const companyAdminEmail = "demo@nailpro.com";
+  const companyAdminEmail = "idnails@nailpro.com";
   const adminExisted = !!(await prisma.user.findUnique({ where: { email: companyAdminEmail }, select: { id: true } }));
   const companyPassword = generateSeedPassword();
   const passwordHash = await bcrypt.hash(companyPassword, 12);

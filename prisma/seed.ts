@@ -10,10 +10,10 @@ runSeed()
     }
     if (result.credentials.companyAccounts) {
       console.log(
-        `Empresa demo (${result.company}) — contas criadas: ${result.credentials.companyAccounts.emails.join(", ")} / senha: ${result.credentials.companyAccounts.password}`
+        `Empresa (${result.company}) — contas criadas: ${result.credentials.companyAccounts.emails.join(", ")} / senha: ${result.credentials.companyAccounts.password}`
       );
     } else {
-      console.log(`Empresa demo (${result.company}) já existia — senhas não alteradas.`);
+      console.log(`Empresa (${result.company}) já existia — senhas não alteradas.`);
     }
     console.log("Seed concluído.");
     console.log("IMPORTANTE: guarde as senhas acima agora — senhas geradas aleatoriamente não são reexibidas depois.");

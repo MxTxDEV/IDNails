@@ -20,8 +20,8 @@ export async function generateMetadata(): Promise<Metadata> {
   const base = await getAppBaseUrl().catch(() => null);
   return {
     ...(base ? { metadataBase: new URL(base) } : {}),
-    title: "IDNails Demo | Agendamento online",
-    description: "Agende seu horário na IDNails Demo. Gestão completa com IDNails.",
+    title: "IDNails | Agendamento online",
+    description: "Agende seu horário na IDNails. Gestão completa com IDNails.",
     manifest: "/manifest.json",
   };
 }
