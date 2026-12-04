@@ -40,6 +40,10 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # morto pelo kernel (OOM) sem mensagem de erro — o Coolify só mostra
 # "exit code 255". Com o teto, o V8 coleta lixo antes de estourar.
 ENV NODE_OPTIONS=--max-old-space-size=1536
+# Swap de 2 GB: NÃO dá para criar aqui. Swap é do kernel do servidor e o
+# `RUN` do Dockerfile roda sem privilégio. Crie no VPS com
+# `sudo bash scripts/setup-swap.sh` (ver DEPLOY.md, seção 5); o container de
+# build passa a usá-lo sozinho.
 
 RUN pnpm build
 

@@ -33,6 +33,19 @@ Monte um volume em `/app/uploads`. Sem ele, as logos enviadas somem a cada deplo
 O Dockerfile limita o heap do Node em 1536 MB. Com menos de ~2 GB livres, o build
 pode ser morto pelo kernel (o Coolify mostra "exit code 255").
 
+**Swap de 2 GB (recomendado).** O swap não pode ser criado pelo Dockerfile: é um
+recurso do servidor. Entre no VPS por SSH, com este repositório clonado, e rode
+uma vez (como root):
+
+```bash
+sudo bash scripts/setup-swap.sh
+```
+
+Cria `/swapfile` de 2 GB, ativa, grava no `/etc/fstab` (continua após reboot) e
+deixa `vm.swappiness=10` (swap só quando a RAM aperta). É seguro rodar de novo.
+Para outro tamanho: `sudo bash scripts/setup-swap.sh 4`. Confira com `free -h`.
+O build do Coolify passa a usar o swap sozinho, sem mudar nada no Dockerfile.
+
 ## 6. Primeiro acesso e WhatsApp
 Ao subir, o servidor cria sozinho a conta Super Admin (`italoplaylist@gmail.com`) — não há seed a
 rodar. **Troque a senha logo no primeiro acesso** (Super Admins → redefinir senha).
