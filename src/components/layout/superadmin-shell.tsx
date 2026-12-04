@@ -14,7 +14,7 @@ export function SuperAdminShell({ children, userName }: { children: React.ReactN
   return (
     <div className="flex min-h-screen">
       <SkipLink />
-      <aside className="glass sticky top-0 hidden h-screen w-64 shrink-0 md:flex md:flex-col">
+      <aside className="glass sticky top-0 hidden h-dvh w-64 shrink-0 self-start md:flex md:flex-col">
         <div className="flex h-16 items-center gap-2 border-b px-5">
           <ShieldCheck className="h-5 w-5 text-accent-light" />
           <span className="font-semibold text-foreground">IDNails Admin</span>
