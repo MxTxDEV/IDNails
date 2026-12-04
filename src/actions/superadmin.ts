@@ -11,7 +11,7 @@ import { PLATFORM_KEYS, getPlatformSecret, setPlatformSecret, setPlatformSetting
 import { actionError, actionSuccess, type ActionResult } from "@/lib/action-helpers";
 
 const createCompanySchema = z.object({
-  name: z.string().min(2, "Informe o nome da esmalteria."),
+  name: z.string().min(2, "Informe o nome da manicure."),
   slug: z.string().min(2, "Informe um identificador de URL.").regex(/^[a-z0-9-]+$/, "Use apenas letras minúsculas, números e hífen."),
   whatsapp: z.string().optional().or(z.literal("")),
   adminName: z.string().min(2, "Informe o nome do administrador."),
@@ -92,7 +92,7 @@ export async function createCompanyAction(_prev: ActionResult | undefined, formD
 }
 
 const updateCompanySchema = z.object({
-  name: z.string().min(2, "Informe o nome da esmalteria."),
+  name: z.string().min(2, "Informe o nome da manicure."),
   whatsapp: z.string().optional().or(z.literal("")),
   email: z.string().email("E-mail inválido.").optional().or(z.literal("")),
   phone: z.string().optional().or(z.literal("")),

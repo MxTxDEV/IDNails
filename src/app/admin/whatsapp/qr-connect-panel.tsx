@@ -82,7 +82,7 @@ export function WhatsappQrConnectPanel({
         {!connected && (
           <div className="space-y-3">
             <p className="text-sm text-foreground-muted">
-              Gere o QR code e escaneie no WhatsApp do número da esmalteria, em Aparelhos conectados → Conectar um
+              Gere o QR code e escaneie no WhatsApp do número da manicure, em Aparelhos conectados → Conectar um
               aparelho.
             </p>
             <Button type="button" onClick={handleGenerateQr} disabled={isPending}>

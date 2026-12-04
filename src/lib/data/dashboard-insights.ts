@@ -279,7 +279,7 @@ export async function getOccupancyToday(
       where: { companyId, professionalId: { in: professionalIds }, appointmentDate: today, status: { in: ["PENDING", "CONFIRMED", "COMPLETED"] } },
       _sum: { totalDurationMin: true },
     }),
-    // Feriado / folga marcado na agenda para hoje (da esmalteria toda ou de um profissional): o dia inteiro fechado.
+    // Feriado / folga marcado na agenda para hoje (da manicure toda ou de um profissional): o dia inteiro fechado.
     prisma.calendarDayMark.findMany({ where: { companyId, date: today, startTime: null } }),
   ]);
 

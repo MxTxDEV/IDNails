@@ -11,7 +11,7 @@ describe("day-marks", () => {
     expect(markReason(mark({ kind: "DAY_OFF" }))).toBe("Folga");
   });
 
-  it("aplica à esmalteria toda ou só ao profissional certo", () => {
+  it("aplica à manicure toda ou só ao profissional certo", () => {
     expect(appliesToProfessional({ professionalId: null }, "b1")).toBe(true);
     expect(appliesToProfessional({ professionalId: "b1" }, "b1")).toBe(true);
     expect(appliesToProfessional({ professionalId: "b2" }, "b1")).toBe(false);

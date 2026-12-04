@@ -196,7 +196,7 @@ const customerSlotsSchema = z
 
 /**
  * Horários que o CLIENTE vê ao agendar pelo link: "a cada N minutos" (padrão 45), contados de uma hora de
- * início (ou do início do expediente de cada profissional). Não muda o painel da esmalteria (continua de 15 em 15).
+ * início (ou do início do expediente de cada profissional). Não muda o painel da manicure (continua de 15 em 15).
  */
 export async function updateCustomerSlotsAction(_prev: ActionResult | undefined, formData: FormData): Promise<ActionResult> {
   try {

@@ -6,14 +6,14 @@ import { sendAppointmentScheduledByShop, sendRecurringScheduledByShop } from "@/
 import { confirmationUrlFor } from "@/lib/confirmation-link";
 
 /**
- * Aviso em TEMPO REAL pro cliente quando a esmalteria (profissional/recepção) marca o horário dele:
+ * Aviso em TEMPO REAL pro cliente quando a manicure (profissional/recepção) marca o horário dele:
  * - horário avulso  → "acabamos de agendar um horário pra você";
  * - horário + recorrência de uma vez → uma só mensagem com as datas da recorrência.
  * Nunca derruba o agendamento: quem chama deve tratar erro como "só log" (o agendamento já existe).
  *
  * Não precisa "desmarcar" lembretes redundantes: os lembretes automáticos ignoram agendamentos
  * feitos já dentro da janela deles (ver appointment-reminders.ts).
- * Os textos e o liga/desliga vêm da configuração da esmalteria (WhatsApp > Mensagens automáticas).
+ * Os textos e o liga/desliga vêm da configuração da manicure (WhatsApp > Mensagens automáticas).
  */
 
 const MAX_DATES_IN_MESSAGE = 10;

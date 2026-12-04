@@ -79,7 +79,7 @@ export function LocationSection({ defaults }: { defaults: LocationDefaults }) {
         <p className="text-xs text-foreground-muted">
           {coords
             ? `Definidas: ${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}`
-            : "Ainda não definidas — sua esmalteria não aparecerá ordenada por proximidade em /agendar."}
+            : "Ainda não definidas — sua manicure não aparecerá ordenada por proximidade em /agendar."}
         </p>
         <button
           type="button"
@@ -91,7 +91,7 @@ export function LocationSection({ defaults }: { defaults: LocationDefaults }) {
           {locating ? "Localizando..." : "Usar minha localização atual"}
         </button>
         {locError && <p className="text-xs text-danger">{locError}</p>}
-        <p className="text-xs text-foreground-muted">Use este botão estando fisicamente na esmalteria, antes de salvar.</p>
+        <p className="text-xs text-foreground-muted">Use este botão estando fisicamente na manicure, antes de salvar.</p>
       </div>
 
       {state && !state.ok && <p className="text-sm text-danger">{state.error}</p>}

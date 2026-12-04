@@ -33,7 +33,7 @@ function professionalIncomeWhere(companyId: string, professionalId: string, peri
 
 export type ProfessionalRevenueRow = { professionalId: string; name: string; income: number; count: number };
 
-/** Receita de cada profissional no período + o que não é de nenhum profissional, pra conferir com o total da esmalteria. */
+/** Receita de cada profissional no período + o que não é de nenhum profissional, pra conferir com o total da manicure. */
 export async function getProfessionalsRevenue(companyId: string, period: PeriodFilter) {
   const [professionals, rows] = await Promise.all([
     prisma.professional.findMany({ where: { companyId }, orderBy: { name: "asc" }, select: { id: true, name: true, active: true } }),

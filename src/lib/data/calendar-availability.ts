@@ -69,7 +69,7 @@ export async function getOpenIntervals(
       select: { offeredProfessionalId: true, offeredStartTime: true, offeredEndTime: true },
     }),
     prisma.professionalBreakOverride.findMany({ where: { professionalId: { in: professionalIds }, date: { gte: from, lt: to } } }),
-    // Feriado / folga / fora de expediente marcados (da esmalteria toda ou de algum desses profissionais).
+    // Feriado / folga / fora de expediente marcados (da manicure toda ou de algum desses profissionais).
     prisma.calendarDayMark.findMany({
       where: { companyId, date: { gte: from, lt: to }, OR: [{ professionalId: null }, { professionalId: { in: professionalIds } }] },
     }),

@@ -11,7 +11,7 @@ export function TestimonialsSection() {
     <section id="depoimentos" className="px-6 py-24 sm:px-10 sm:py-32">
       <div className="mx-auto max-w-5xl">
         <Reveal>
-          <h2 className="text-center text-3xl font-bold text-[var(--ic-white)] sm:text-4xl">Esmalterias que confiam no IDNails</h2>
+          <h2 className="text-center text-3xl font-bold text-[var(--ic-white)] sm:text-4xl">Manicures que confiam no IDNails</h2>
         </Reveal>
         <Reveal delayMs={60}>
           <p className="mx-auto mt-4 max-w-md text-center text-[var(--ic-muted)]">

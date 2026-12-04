@@ -49,10 +49,10 @@ export type KindDef = {
 };
 
 const NOME: TemplateVariable = { key: "nome", label: "Nome do cliente", example: "João" };
-const ESMALTERIA: TemplateVariable = { key: "esmalteria", label: "Nome da esmalteria", example: "IDNails" };
+const MANICURE: TemplateVariable = { key: "manicure", label: "Nome da manicure", example: "IDNails" };
 const DATA: TemplateVariable = { key: "data", label: "Data do horário", example: "09/10/2026" };
 const HORA: TemplateVariable = { key: "hora", label: "Hora do horário", example: "15:00" };
-const PROFISSIONAL: TemplateVariable = { key: "profissional", label: "Profissional", example: "Marcos" };
+const PROFISSIONAL: TemplateVariable = { key: "profissional", label: "Profissional", example: "Camila" };
 const SERVICOS: TemplateVariable = { key: "servicos", label: "Serviços (lista)", example: "• Manicure Simples\n• Pedicure" };
 const TOTAL: TemplateVariable = { key: "total", label: "Valor total (sem R$)", example: "80,00" };
 const SERVICO: TemplateVariable = { key: "servico", label: "Serviço", example: "Manicure Simples" };
@@ -69,7 +69,7 @@ const CONFIRMACAO: TemplateVariable = {
 const OBSERVACAO: TemplateVariable = {
   key: "observacao",
   label: "Observação do agendamento (some se não houver)",
-  example: "📝 Observação: manicure da filha Pedro",
+  example: "📝 Observação: unhas curtas, esmalte nude",
 };
 const FREQUENCIA: TemplateVariable = { key: "frequencia", label: "Frequência da recorrência", example: "Toda semana" };
 
@@ -80,16 +80,16 @@ export const KIND_DEFS: Record<AutomationKind, KindDef> = {
     group: "reminders",
     timing: "before",
     variables: [
-      NOME, ESMALTERIA, DATA, HORA, PROFISSIONAL, SERVICOS, TOTAL, LINK, CONFIRMACAO, OBSERVACAO,
+      NOME, MANICURE, DATA, HORA, PROFISSIONAL, SERVICOS, TOTAL, LINK, CONFIRMACAO, OBSERVACAO,
       { key: "quando", label: "“hoje”, “amanhã” ou “no dia 09/10/2026”", example: "amanhã" },
     ],
-    defaultTemplate: `Olá, {nome}! 💈
+    defaultTemplate: `Olá, {nome}! 💅
 
 Passando para lembrar que você possui um horário agendado {quando}:
 
 📅 {data}
 ⏰ {hora}
-✂️ Profissional: {profissional}
+✨ Profissional: {profissional}
 {observacao}
 
 {confirmacao}
@@ -102,18 +102,18 @@ Nos vemos em breve!`,
     group: "reminders",
     timing: "morning",
     variables: [
-      NOME, ESMALTERIA,
+      NOME, MANICURE,
       { key: "chamada", label: "“Você tem um horário marcado hoje” (ajusta para vários)", example: "Você tem um horário marcado hoje" },
-      { key: "horarios", label: "Lista dos horários do dia (com a observação, se houver)", example: "⏰ 15:00 — Manicure Simples com Marcos\n📝 Observação: manicure da filha Pedro" },
+      { key: "horarios", label: "Lista dos horários do dia (com a observação, se houver)", example: "⏰ 15:00 — Manicure Simples com Camila\n📝 Observação: unhas curtas, esmalte nude" },
       {
         key: "confirmacoes",
         label: "Link para confirmar o horário (um por horário; some se não houver link)",
         example: "✅ Confirme seu horário com um toque:\nhttps://seusite.com/confirmar/abc123xyz",
       },
     ],
-    defaultTemplate: `Bom dia, {nome}! ☀️💈
+    defaultTemplate: `Bom dia, {nome}! ☀️💅
 
-{chamada} na {esmalteria}:
+{chamada} na {manicure}:
 
 {horarios}
 
@@ -127,30 +127,30 @@ Te esperamos! Se não puder vir, avise a gente por aqui.`,
     group: "monthly",
     timing: "monthly",
     variables: [
-      NOME, ESMALTERIA,
+      NOME, MANICURE,
       { key: "mes", label: "Mês e ano", example: "Outubro de 2026" },
       { key: "horarios", label: "Lista de horários do mês (recorrência e avulsos)", example: "• sex, 09/10 às 15:00" },
     ],
-    defaultTemplate: `Olá, {nome}! 💈
+    defaultTemplate: `Olá, {nome}! 💅
 
-Estes são os seus horários marcados em {mes} na {esmalteria}:
+Estes são os seus horários marcados em {mes} na {manicure}:
 
 {horarios}
 
 Um dia antes de cada horário, avisamos você de novo por aqui. Se precisar mudar alguma data, é só nos chamar!`,
   },
   BOOKED_BY_SHOP: {
-    label: "Esmalteria marcou um horário para o cliente",
+    label: "Manicure marcou um horário para o cliente",
     when: "Na hora em que o profissional/recepção marca um horário avulso para o cliente.",
     group: "booking",
-    variables: [NOME, ESMALTERIA, DATA, HORA, PROFISSIONAL, SERVICOS, TOTAL, LINK, CONFIRMACAO],
-    defaultTemplate: `Olá, {nome}! 💈
+    variables: [NOME, MANICURE, DATA, HORA, PROFISSIONAL, SERVICOS, TOTAL, LINK, CONFIRMACAO],
+    defaultTemplate: `Olá, {nome}! 💅
 
-A {esmalteria} acabou de agendar um horário para você:
+A {manicure} acabou de agendar um horário para você:
 
 📅 Data: {data}
 ⏰ Horário: {hora}
-✂️ Profissional: {profissional}
+✨ Profissional: {profissional}
 
 Serviços:
 {servicos}
@@ -162,19 +162,19 @@ Serviços:
 Se precisar mudar, é só nos avisar por aqui. Até lá!`,
   },
   RECURRING_BOOKED_BY_SHOP: {
-    label: "Esmalteria marcou horário + recorrência",
+    label: "Manicure marcou horário + recorrência",
     when: "Na hora em que o profissional/recepção marca o horário e a recorrência do cliente de uma vez.",
     group: "booking",
     variables: [
-      NOME, ESMALTERIA, SERVICO, PROFISSIONAL, FREQUENCIA,
+      NOME, MANICURE, SERVICO, PROFISSIONAL, FREQUENCIA,
       { key: "datas", label: "Lista das datas marcadas", example: "• qua, 07/10 às 15:00\n• qua, 14/10 às 15:00" },
       { key: "observacao", label: "Aviso de datas sem vaga (vazio se não houver)", example: "" },
     ],
-    defaultTemplate: `Olá, {nome}! 💈
+    defaultTemplate: `Olá, {nome}! 💅
 
-A {esmalteria} acabou de agendar seu horário e a sua recorrência:
+A {manicure} acabou de agendar seu horário e a sua recorrência:
 
-✂️ {servico} com {profissional}
+💅 {servico} com {profissional}
 🔁 {frequencia}
 
 Datas marcadas:
@@ -186,36 +186,36 @@ Todo dia 1º do mês e um dia antes de cada horário, avisamos você por aqui. S
   },
   REQUEST_RECEIVED: {
     label: "Pedido de horário recebido",
-    when: "Na hora em que o cliente pede um horário pelo link de agendamento (ainda aguardando a confirmação da esmalteria).",
+    when: "Na hora em que o cliente pede um horário pelo link de agendamento (ainda aguardando a confirmação da manicure).",
     group: "booking",
-    variables: [NOME, ESMALTERIA, DATA, HORA, PROFISSIONAL, SERVICOS, TOTAL],
-    defaultTemplate: `Olá, {nome}! 💈
+    variables: [NOME, MANICURE, DATA, HORA, PROFISSIONAL, SERVICOS, TOTAL],
+    defaultTemplate: `Olá, {nome}! 💅
 
-Recebemos o seu pedido de horário na {esmalteria}:
+Recebemos o seu pedido de horário na {manicure}:
 
 📅 Data: {data}
 ⏰ Horário: {hora}
-✂️ Profissional: {profissional}
+✨ Profissional: {profissional}
 
 Serviços:
 {servicos}
 
 💰 Total: R$ {total}
 
-Assim que a esmalteria confirmar, avisamos você por aqui. Até lá, o horário ainda não está confirmado.`,
+Assim que a manicure confirmar, avisamos você por aqui. Até lá, o horário ainda não está confirmado.`,
   },
   CONFIRMATION: {
     label: "Horário confirmado",
-    when: "Quando a esmalteria confirma o agendamento do cliente.",
+    when: "Quando a manicure confirma o agendamento do cliente.",
     group: "booking",
-    variables: [NOME, ESMALTERIA, DATA, HORA, PROFISSIONAL, SERVICOS, TOTAL],
-    defaultTemplate: `Olá, {nome}! 💈
+    variables: [NOME, MANICURE, DATA, HORA, PROFISSIONAL, SERVICOS, TOTAL],
+    defaultTemplate: `Olá, {nome}! 💅
 
 Seu horário foi confirmado.
 
 📅 Data: {data}
 ⏰ Horário: {hora}
-✂️ Profissional: {profissional}
+✨ Profissional: {profissional}
 
 Serviços:
 {servicos}
@@ -228,7 +228,7 @@ Aguardamos você!`,
     label: "Horário cancelado",
     when: "Quando um agendamento é cancelado.",
     group: "booking",
-    variables: [NOME, ESMALTERIA, DATA, HORA],
+    variables: [NOME, MANICURE, DATA, HORA],
     defaultTemplate: `Olá, {nome}.
 
 Seu agendamento do dia {data}, às {hora}, foi cancelado.
@@ -240,12 +240,12 @@ Caso queira, você pode realizar um novo agendamento pelo aplicativo.`,
     when: "Depois do atendimento concluído e pago.",
     group: "after",
     variables: [
-      NOME, ESMALTERIA,
-      { key: "avaliacao", label: "Pedido de avaliação (com o link, se a esmalteria tiver um)", example: "Podemos contar com sua avaliação? https://…" },
+      NOME, MANICURE,
+      { key: "avaliacao", label: "Pedido de avaliação (com o link, se a manicure tiver um)", example: "Podemos contar com sua avaliação? https://…" },
     ],
-    defaultTemplate: `Olá, {nome}! 💈
+    defaultTemplate: `Olá, {nome}! 💅
 
-Muito obrigado pela preferência! Foi um prazer atender você na {esmalteria}.
+Muito obrigado pela preferência! Foi um prazer atender você na {manicure}.
 
 {avaliacao}
 
@@ -256,16 +256,16 @@ Esperamos você na próxima! 🙌`,
     when: "Quando abre uma vaga para quem está na lista de espera.",
     group: "special",
     variables: [
-      NOME, ESMALTERIA, SERVICO, PROFISSIONAL, DATA, HORA,
+      NOME, MANICURE, SERVICO, PROFISSIONAL, DATA, HORA,
       { key: "prazo", label: "Hora limite para confirmar", example: "14:30" },
     ],
-    defaultTemplate: `Olá, {nome}! 💈
+    defaultTemplate: `Olá, {nome}! 💅
 
 Horário disponível para você!
 
-✂️ {servico}
+💅 {servico}
 
-💈 Profissional: {profissional}
+✨ Profissional: {profissional}
 
 📅 Data: {data}
 
@@ -275,20 +275,20 @@ Você tem até {prazo} para confirmar, senão a vaga passa para o próximo da li
   },
   RECURRING_APPROVED: {
     label: "Recorrência aprovada",
-    when: "Quando a esmalteria aprova a recorrência pedida pelo cliente.",
+    when: "Quando a manicure aprova a recorrência pedida pelo cliente.",
     group: "special",
     variables: [
-      NOME, ESMALTERIA, SERVICO, PROFISSIONAL, FREQUENCIA,
+      NOME, MANICURE, SERVICO, PROFISSIONAL, FREQUENCIA,
       { key: "reservados", label: "Quantos horários foram reservados", example: "8" },
       { key: "observacao", label: "Aviso de datas sem vaga (vazio se não houver)", example: "" },
     ],
-    defaultTemplate: `Olá, {nome}! 💈
+    defaultTemplate: `Olá, {nome}! 💅
 
 Sua recorrência foi confirmada!
 
-✂️ {servico}
+💅 {servico}
 
-💈 Profissional: {profissional}
+✨ Profissional: {profissional}
 
 🔁 {frequencia}
 
@@ -298,10 +298,10 @@ Sua recorrência foi confirmada!
   },
   RECURRING_REJECTED: {
     label: "Recorrência recusada",
-    when: "Quando a esmalteria recusa a recorrência pedida pelo cliente.",
+    when: "Quando a manicure recusa a recorrência pedida pelo cliente.",
     group: "special",
     variables: [
-      NOME, ESMALTERIA, SERVICO,
+      NOME, MANICURE, SERVICO,
       { key: "motivo", label: "Motivo (vazio se não informado)", example: "Profissional sem agenda nesse horário" },
     ],
     defaultTemplate: `Olá, {nome}.
@@ -314,15 +314,15 @@ Você pode agendar normalmente ou solicitar uma nova recorrência.`,
   },
   RECURRING_CANCELLED: {
     label: "Recorrência cancelada",
-    when: "Quando a esmalteria cancela a recorrência do cliente — uma única mensagem, mesmo que vários horários tenham sido desmarcados.",
+    when: "Quando a manicure cancela a recorrência do cliente — uma única mensagem, mesmo que vários horários tenham sido desmarcados.",
     group: "special",
     variables: [
-      NOME, ESMALTERIA, SERVICO, PROFISSIONAL,
+      NOME, MANICURE, SERVICO, PROFISSIONAL,
       { key: "desmarcados", label: "Quantos horários foram desmarcados (vazio se nenhum)", example: "Os 8 próximos horários dela foram desmarcados." },
     ],
-    defaultTemplate: `Olá, {nome}! 💈
+    defaultTemplate: `Olá, {nome}! 💅
 
-A sua recorrência de {servico} com {profissional} na {esmalteria} foi cancelada.
+A sua recorrência de {servico} com {profissional} na {manicure} foi cancelada.
 
 {desmarcados}
 
@@ -330,11 +330,11 @@ Se quiser agendar de novo, é só nos chamar por aqui.`,
   },
 };
 
-/** Disponível em TODAS as mensagens: o link de divulgação da esmalteria (onde o cliente agenda). */
+/** Disponível em TODAS as mensagens: o link de divulgação da manicure (onde o cliente agenda). */
 export const BOOKING_LINK_VARIABLE: TemplateVariable = {
   key: "link_agendamento",
-  label: "Link para o cliente agendar (divulgação da esmalteria)",
-  example: "https://suaesmalteria.com.br/agendar/sua-esmalteria",
+  label: "Link para o cliente agendar (divulgação da manicure)",
+  example: "https://suamanicure.com.br/agendar/sua-manicure",
 };
 for (const def of Object.values(KIND_DEFS)) def.variables.push(BOOKING_LINK_VARIABLE);
 
@@ -355,7 +355,7 @@ export function fixConfirmLinkMisuse(template: string, available: { confirmacao:
 export const DEFAULT_FOOTER_TEXT = "📲 Agende seu horário: {link_agendamento}";
 
 /**
- * Anexa o rodapé com o link de agendamento. Não anexa se: o rodapé está desligado, a esmalteria não tem
+ * Anexa o rodapé com o link de agendamento. Não anexa se: o rodapé está desligado, a manicure não tem
  * link, ou o próprio texto da mensagem já usa o link (evita repetir).
  */
 export function applyFooter(
@@ -469,8 +469,8 @@ export const DEFAULT_RULES: DefaultRule[] = [
   { key: "REMINDER_BEFORE:2h", kind: "REMINDER_BEFORE", name: "Lembrete 2 horas antes", offsetMinutes: 120, sortOrder: 1 },
   { key: "REMINDER_MORNING", kind: "REMINDER_MORNING", name: "Lembrete da manhã do dia", sendTime: "07:00", sortOrder: 0 },
   { key: "MONTHLY_SUMMARY", kind: "MONTHLY_SUMMARY", name: "Resumo do mês", dayOfMonth: 1, sendTime: "09:00", sortOrder: 0 },
-  { key: "BOOKED_BY_SHOP", kind: "BOOKED_BY_SHOP", name: "Esmalteria marcou um horário", sortOrder: 0 },
-  { key: "RECURRING_BOOKED_BY_SHOP", kind: "RECURRING_BOOKED_BY_SHOP", name: "Esmalteria marcou horário + recorrência", sortOrder: 0 },
+  { key: "BOOKED_BY_SHOP", kind: "BOOKED_BY_SHOP", name: "Manicure marcou um horário", sortOrder: 0 },
+  { key: "RECURRING_BOOKED_BY_SHOP", kind: "RECURRING_BOOKED_BY_SHOP", name: "Manicure marcou horário + recorrência", sortOrder: 0 },
   { key: "REQUEST_RECEIVED", kind: "REQUEST_RECEIVED", name: "Pedido de horário recebido", sortOrder: 0 },
   { key: "CONFIRMATION", kind: "CONFIRMATION", name: "Horário confirmado", sortOrder: 0 },
   { key: "CANCELLATION", kind: "CANCELLATION", name: "Horário cancelado", sortOrder: 0 },
@@ -514,7 +514,7 @@ export function pickRule<T extends { enabled: boolean; audience: string; sortOrd
 }
 
 /**
- * Lembrete com a observação do agendamento: se o texto da esmalteria (editado) não usa o campo
+ * Lembrete com a observação do agendamento: se o texto da manicure (editado) não usa o campo
  * {observacao}, a observação entra no fim da mensagem — quem personalizou o texto antes deste campo
  * existir também passa a mostrá-la.
  */

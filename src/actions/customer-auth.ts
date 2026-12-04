@@ -43,8 +43,8 @@ export async function requestCustomerOtpAction(
     const company = await prisma.company.findUnique({ where: { slug: data.companySlug }, select: { id: true, name: true, status: true } });
     if (!company || company.status !== "ACTIVE") return actionError(new Error("Empresa não encontrada ou indisponível."));
 
-    // Acha o cadastro que a esmalteria já tem (inclusive com o celular escrito com/sem o 9) e junta os repetidos:
-    // é isso que faz o cliente ver no app os horários e recorrências que a esmalteria marcou.
+    // Acha o cadastro que a manicure já tem (inclusive com o celular escrito com/sem o 9) e junta os repetidos:
+    // é isso que faz o cliente ver no app os horários e recorrências que a manicure marcou.
     const linked = await findAndLinkCustomerByPhone(company.id, whatsapp);
     const customer =
       linked ??

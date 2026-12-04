@@ -7,7 +7,7 @@ const FEATURES = [
   { icon: UserCog, title: "Profissionais", desc: "Acompanhe desempenho, agenda e produtividade." },
   { icon: Wallet, title: "Financeiro", desc: "Saiba quanto entra, quanto sai e quanto sua operação gera." },
   { icon: ShoppingCart, title: "PDV", desc: "Registre vendas e serviços diretamente no sistema." },
-  { icon: BarChart3, title: "Relatórios", desc: "Transforme os dados da esmalteria em decisões." },
+  { icon: BarChart3, title: "Relatórios", desc: "Transforme os dados da manicure em decisões." },
   { icon: Target, title: "Metas", desc: "Crie metas por profissional e acompanhe os resultados." },
   { icon: Bell, title: "Lembretes", desc: "Reduza faltas e esquecimentos com lembretes automáticos." },
 ];
@@ -18,7 +18,7 @@ export function FeaturesSection() {
       <div className="mx-auto max-w-6xl">
         <Reveal>
           <h2 className="mx-auto max-w-2xl text-center text-3xl font-bold text-[var(--ic-white)] sm:text-4xl">
-            Tudo que sua esmalteria precisa. Em um só lugar.
+            Tudo que sua manicure precisa. Em um só lugar.
           </h2>
         </Reveal>
 

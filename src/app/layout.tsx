@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 });
 
 export async function generateMetadata(): Promise<Metadata> {
-  // metadataBase: sem ele a imagem de pré-visualização do link (logo da esmalteria no WhatsApp) não resolve para o endereço público.
+  // metadataBase: sem ele a imagem de pré-visualização do link (logo da manicure no WhatsApp) não resolve para o endereço público.
   const base = await getAppBaseUrl().catch(() => null);
   return {
     ...(base ? { metadataBase: new URL(base) } : {}),

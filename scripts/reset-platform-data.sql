@@ -1,4 +1,4 @@
--- Zera os dados operacionais da plataforma: apaga todas as esmalterias
+-- Zera os dados operacionais da plataforma: apaga todas as manicures
 -- (companies) e, em cascata, tudo que pertence a elas — usuários ADMIN/PROFESSIONAL,
 -- clientes, agendamentos, serviços, produtos, vendas/PDV, financeiro, metas,
 -- notificações, mensagens de WhatsApp e configurações por empresa.

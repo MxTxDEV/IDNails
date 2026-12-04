@@ -123,7 +123,7 @@ export function AutomationsEditor({
 
       <Card className="space-y-1 p-5 text-sm text-foreground-muted">
         <p className="font-medium text-foreground">Mensagens do sistema (não editáveis)</p>
-        <p>O código de acesso do cliente e os alertas internos para o número da esmalteria seguem um texto fixo, por segurança.</p>
+        <p>O código de acesso do cliente e os alertas internos para o número da manicure seguem um texto fixo, por segurança.</p>
       </Card>
     </div>
   );
@@ -218,7 +218,7 @@ function RuleCard({ rule, companyName, canDelete }: { rule: RuleDto; companyName
 
   const allowed = new Set(def.variables.map((v) => v.key));
   const unknown = templateFields(text).filter((f) => !allowed.has(f));
-  const preview = renderTemplate(text, { ...sampleVars(rule.kind), esmalteria: companyName });
+  const preview = renderTemplate(text, { ...sampleVars(rule.kind), manicure: companyName });
 
   const offsetUnit = offset % 1440 === 0 ? "d" : offset % 60 === 0 ? "h" : "m";
   const offsetValue = offsetUnit === "d" ? offset / 1440 : offsetUnit === "h" ? offset / 60 : offset;

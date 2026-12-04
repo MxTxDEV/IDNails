@@ -1,7 +1,7 @@
 import { Reveal } from "@/app/admin/dashboard/components/reveal";
 
 const STEPS = [
-  { n: "01", title: "Cadastre sua esmalteria", desc: "Configure sua equipe e seus serviços." },
+  { n: "01", title: "Cadastre sua manicure", desc: "Configure sua equipe e seus serviços." },
   { n: "02", title: "Organize sua operação", desc: "Gerencie agenda, clientes, equipe e financeiro." },
   { n: "03", title: "Acompanhe seus resultados", desc: "Use os dados para tomar decisões melhores." },
 ];

@@ -10,15 +10,15 @@ import { Button } from "@/components/ui/button";
 const TEMPLATES = [
   {
     label: "Lembrete de horário",
-    text: "Olá! 💈 Passando para lembrar do seu horário agendado na esmalteria. Nos vemos em breve!",
+    text: "Olá! 💅 Passando para lembrar do seu horário agendado na manicure. Nos vemos em breve!",
   },
   {
     label: "Promoção",
-    text: "Olá! Temos uma condição especial para você essa semana na esmalteria. Bora agendar seu horário?",
+    text: "Olá! Temos uma condição especial para você essa semana na manicure. Bora agendar seu horário?",
   },
   {
     label: "Aniversário",
-    text: "Parabéns! 🎉 Toda a equipe da esmalteria deseja um ótimo dia. Que tal comemorar com unhas novas?",
+    text: "Parabéns! 🎉 Toda a equipe da manicure deseja um ótimo dia. Que tal comemorar com unhas novas?",
   },
 ];
 

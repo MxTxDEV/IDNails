@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { confirmMyAppointmentAction } from "@/actions/client-confirmation";
 
-/** "Confirmar presença": o cliente avisa a esmalteria que vai ao horário (mesma confirmação do link do WhatsApp). */
+/** "Confirmar presença": o cliente avisa a manicure que vai ao horário (mesma confirmação do link do WhatsApp). */
 export function ConfirmButton({ appointmentId }: { appointmentId: string }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);

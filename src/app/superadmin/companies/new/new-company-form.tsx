@@ -24,7 +24,7 @@ export function NewCompanyForm() {
   return (
     <form action={formAction} className="space-y-5">
       <div className="space-y-1.5">
-        <Label htmlFor="name">Nome da esmalteria</Label>
+        <Label htmlFor="name">Nome da manicure</Label>
         <Input
           id="name"
           name="name"
@@ -46,10 +46,10 @@ export function NewCompanyForm() {
             setSlug(slugify(e.target.value));
           }}
         />
-        <p className="text-xs text-foreground-muted">Portal do cliente: /portal/{slug || "sua-esmalteria"}/login</p>
+        <p className="text-xs text-foreground-muted">Portal do cliente: /portal/{slug || "sua-manicure"}/login</p>
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="whatsapp">WhatsApp da esmalteria (opcional)</Label>
+        <Label htmlFor="whatsapp">WhatsApp da manicure (opcional)</Label>
         <Input id="whatsapp" name="whatsapp" placeholder="+55 31 99999-9999" />
       </div>
 

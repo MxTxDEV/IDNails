@@ -28,7 +28,7 @@ async function activeCompanyIds() {
 
 /**
  * Job (cron) — manda os lembretes automáticos de todas as empresas, conforme as regras que cada
- * esmalteria configurou em WhatsApp > Mensagens automáticas:
+ * manicure configurou em WhatsApp > Mensagens automáticas:
  *   • "X antes do horário" (quantas regras quiser: 1 dia, 2 horas, 1 hora…);
  *   • "manhã do dia" (a partir da hora definida).
  * Idempotente: cada regra manda no máximo uma vez por agendamento e horário (tabela

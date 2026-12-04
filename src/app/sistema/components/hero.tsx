@@ -15,13 +15,13 @@ export function Hero() {
         <div>
           <Reveal>
             <span className="inline-flex items-center rounded-full border border-[var(--ic-border-strong)] bg-[var(--ic-overlay)] px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--ic-muted)]">
-              Sistema de gestão para esmalterias
+              Sistema de gestão para manicures
             </span>
           </Reveal>
 
           <Reveal delayMs={80}>
             <h1 className="mt-6 text-[2.6rem] font-extrabold leading-[1.08] tracking-tight text-[var(--ic-white)] sm:text-6xl lg:text-[3.4rem]">
-              Sua esmalteria merece mais do que uma agenda. <span className="text-[var(--ic-red)]">Merece gestão.</span>
+              Sua manicure merece mais do que uma agenda. <span className="text-[var(--ic-red)]">Merece gestão.</span>
             </h1>
           </Reveal>
 

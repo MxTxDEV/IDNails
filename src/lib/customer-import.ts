@@ -2,7 +2,7 @@ import * as XLSX from "xlsx";
 
 /**
  * Importação de clientes a partir de planilha (.xlsx/.xls/.csv) — pensada
- * pra migração de sistemas antigos de esmalteria/salão, que costumam
+ * pra migração de sistemas antigos de manicure/salão, que costumam
  * exportar colunas em português com nomes variados. Por isso o casamento de
  * coluna é por uma lista de apelidos, não por um nome fixo — assim a mesma
  * tela serve pra outra planilha com cabeçalhos um pouco diferentes.

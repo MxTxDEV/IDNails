@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function CompanyBookingLandingLoading() {
   return (
-    <div className="min-h-screen" aria-busy="true" aria-label="Carregando esmalteria">
+    <div className="min-h-screen" aria-busy="true" aria-label="Carregando manicure">
       <div className="sticky top-0 z-10 flex items-center justify-between border-b bg-[var(--background)]/80 px-4 py-3 backdrop-blur-md sm:px-6">
         <Skeleton className="h-5 w-32" />
         <Skeleton className="h-9 w-9 rounded-xl" />

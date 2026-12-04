@@ -4,7 +4,7 @@ import { ensureObservation } from "../whatsapp/automation-defs";
 
 const wall = (y: number, m: number, d: number, h = 0, min = 0) => new Date(Date.UTC(y, m - 1, d, h, min));
 
-describe("templates de agendamento feito pela esmalteria", () => {
+describe("templates de agendamento feito pela manicure", () => {
   it("horário avulso", () => {
     const text = appointmentScheduledByShopTemplate({
       customerName: "João",
@@ -94,8 +94,8 @@ describe("observação do agendamento nos lembretes", () => {
   const base = { customerName: "João", companyName: "IDNails", date: "07/10/2026", time: "15:00", professionalName: "Marcos", services: ["Manicure"], totalPrice: "45,00" };
 
   it("lembrete antes do horário mostra a observação", () => {
-    const text = appointmentReminderTemplate({ ...base, notes: "manicure da filha Pedro", when: "amanhã" });
-    expect(text).toContain("📝 Observação: manicure da filha Pedro");
+    const text = appointmentReminderTemplate({ ...base, notes: "unhas curtas, esmalte nude", when: "amanhã" });
+    expect(text).toContain("📝 Observação: unhas curtas, esmalte nude");
   });
   it("sem observação, o lembrete não ganha linha vazia nem o rótulo", () => {
     const text = appointmentReminderTemplate({ ...base, notes: null, when: "amanhã" });
@@ -103,25 +103,25 @@ describe("observação do agendamento nos lembretes", () => {
     expect(text).not.toMatch(/\n{3,}/);
   });
   it("observação com quebras de linha vira uma linha só", () => {
-    expect(appointmentReminderTemplate({ ...base, notes: "manicure\nda filha\n  Pedro", when: "hoje" })).toContain("📝 Observação: manicure da filha Pedro");
+    expect(appointmentReminderTemplate({ ...base, notes: "unhas\ncurtas,\n  esmalte nude", when: "hoje" })).toContain("📝 Observação: unhas curtas, esmalte nude");
   });
   it("lembrete da manhã traz a observação de cada horário", () => {
     const text = morningReminderTemplate({
       customerName: "João",
       companyName: "IDNails",
       items: [
-        { time: "09:00", professionalName: "Marcos", services: ["Manicure"], notes: "manicure da filha Pedro" },
+        { time: "09:00", professionalName: "Marcos", services: ["Manicure"], notes: "unhas curtas, esmalte nude" },
         { time: "15:00", professionalName: "Marcos", services: ["Pedicure"] },
       ],
     });
-    expect(text).toContain("⏰ 09:00 — Manicure com Marcos\n📝 Observação: manicure da filha Pedro");
+    expect(text).toContain("⏰ 09:00 — Manicure com Marcos\n📝 Observação: unhas curtas, esmalte nude");
     expect(text).toContain("⏰ 15:00 — Pedicure com Marcos");
     expect(text.match(/Observação/g)).toHaveLength(1);
   });
 });
 
 describe("ensureObservation (texto personalizado sem o campo)", () => {
-  const note = "📝 Observação: manicure da filha Pedro";
+  const note = "📝 Observação: unhas curtas, esmalte nude";
   it("acrescenta no fim quando o texto não usa {observacao}", () => {
     expect(ensureObservation("Olá! Seu horário é amanhã.", "Olá! Seu horário é {quando}.", note)).toBe(`Olá! Seu horário é amanhã.\n\n${note}`);
   });

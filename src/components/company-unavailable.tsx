@@ -8,9 +8,9 @@ import { Button } from "@/components/ui/button";
 export type CompanyUnavailableReason = "SUSPENDED" | "BLOCKED" | "BOOKING_DISABLED";
 
 const MESSAGE: Record<CompanyUnavailableReason, string> = {
-  SUSPENDED: "Esta esmalteria está temporariamente suspensa. Tente novamente mais tarde ou fale diretamente com ela.",
-  BLOCKED: "Esta esmalteria está indisponível no momento.",
-  BOOKING_DISABLED: "O agendamento online está temporariamente indisponível para esta esmalteria. Entre em contato diretamente com ela.",
+  SUSPENDED: "Esta manicure está temporariamente suspensa. Tente novamente mais tarde ou fale diretamente com ela.",
+  BLOCKED: "Esta manicure está indisponível no momento.",
+  BOOKING_DISABLED: "O agendamento online está temporariamente indisponível para esta manicure. Entre em contato diretamente com ela.",
 };
 
 /**

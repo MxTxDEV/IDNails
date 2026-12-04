@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
  * Escolhe UM dia no calendário e abre `basePath?period=day:AAAA-MM-DD`.
  * Usa o seletor de data nativo (no iPad/iPhone abre a roda de data do sistema).
  * `activeIso` = dia atualmente filtrado (destaca o botão); `maxIso` = hoje na
- * esmalteria, vindo do servidor — não usa o relógio do aparelho para não
+ * manicure, vindo do servidor — não usa o relógio do aparelho para não
  * liberar um "amanhã" por diferença de fuso.
  */
 export function DayPicker({

@@ -33,7 +33,7 @@ async function loadByToken(token: string) {
 
 type LoadedAppointment = Awaited<ReturnType<typeof loadByToken>>;
 
-/** Marca o horário como confirmado pelo cliente (idempotente) e avisa a esmalteria. */
+/** Marca o horário como confirmado pelo cliente (idempotente) e avisa a manicure. */
 async function applyClientConfirmation(appt: LoadedAppointment): Promise<{ alreadyConfirmed: boolean }> {
   if (appt.clientConfirmedAt !== null) return { alreadyConfirmed: true };
 
@@ -65,7 +65,7 @@ async function applyClientConfirmation(appt: LoadedAppointment): Promise<{ alrea
   return { alreadyConfirmed: false };
 }
 
-/** "Confirmo meu horário" pelo link do WhatsApp: o agendamento fica confirmado e a esmalteria é avisada. */
+/** "Confirmo meu horário" pelo link do WhatsApp: o agendamento fica confirmado e a manicure é avisada. */
 export async function confirmAppointmentByTokenAction(token: string): Promise<ActionResult<{ alreadyConfirmed: boolean }>> {
   try {
     return actionSuccess(await applyClientConfirmation(await loadByToken(token)));

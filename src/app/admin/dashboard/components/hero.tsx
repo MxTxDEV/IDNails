@@ -42,7 +42,7 @@ export function Hero({
             <p className="text-sm font-medium text-foreground-muted">
               {greeting()}, {firstName}
             </p>
-            <h1 className="mt-1 text-xl font-semibold text-foreground sm:text-2xl">Como está sua esmalteria agora</h1>
+            <h1 className="mt-1 text-xl font-semibold text-foreground sm:text-2xl">Como está sua manicure agora</h1>
           </div>
           <PeriodSelector current={period} />
         </div>

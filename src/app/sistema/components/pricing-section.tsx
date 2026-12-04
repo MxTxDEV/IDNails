@@ -21,7 +21,7 @@ type Plan = {
 const PLANS: Plan[] = [
   {
     name: "Plano personalizado",
-    description: "Cada esmalteria tem um tamanho de equipe e um volume de atendimentos diferente — o plano é montado pra sua operação, não o contrário.",
+    description: "Cada manicure tem um tamanho de equipe e um volume de atendimentos diferente — o plano é montado pra sua operação, não o contrário.",
     features: [
       "Agendamento, clientes e profissionais ilimitados",
       "Financeiro, PDV e relatórios completos",
@@ -38,7 +38,7 @@ export function PricingSection() {
     <section id="planos" className="px-6 py-24 sm:px-10 sm:py-32">
       <div className="mx-auto max-w-3xl">
         <Reveal>
-          <h2 className="text-center text-3xl font-bold text-[var(--ic-white)] sm:text-4xl">Um plano feito pro tamanho da sua esmalteria</h2>
+          <h2 className="text-center text-3xl font-bold text-[var(--ic-white)] sm:text-4xl">Um plano feito pro tamanho da sua manicure</h2>
         </Reveal>
         <Reveal delayMs={60}>
           <p className="mx-auto mt-4 max-w-md text-center text-[var(--ic-muted)]">Fale com a gente e descubra a condição certa pra você começar hoje.</p>

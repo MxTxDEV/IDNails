@@ -22,7 +22,7 @@ const markSchema = z.object({
   startDate: dateString,
   /** Vazio = só o dia de início. */
   endDate: dateString.optional().or(z.literal("")),
-  /** Vazio = toda a esmalteria. */
+  /** Vazio = toda a manicure. */
   professionalId: z.string().optional().or(z.literal("")),
   title: z.string().trim().max(60, "Título muito longo (máx. 60).").optional().or(z.literal("")),
   startTime: z.string().optional().or(z.literal("")),
@@ -63,7 +63,7 @@ async function parse(input: DayMarkInput, companyId: string) {
     if (!professional) throw new Error("Profissional não encontrado.");
     professionalName = professional.name;
   }
-  // Feriado vale para a esmalteria toda; só folga e fora de expediente podem ser de um profissional.
+  // Feriado vale para a manicure toda; só folga e fora de expediente podem ser de um profissional.
   const professionalId = data.kind === "HOLIDAY" ? null : data.professionalId || null;
   const hasWindow = data.kind === "OUT_OF_HOURS" && !!data.startTime && !!data.endTime;
   return {

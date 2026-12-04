@@ -14,7 +14,7 @@ export function ProblemSection() {
       <div className="mx-auto max-w-5xl">
         <Reveal>
           <h2 className="text-center text-3xl font-bold leading-tight text-[var(--ic-white)] sm:text-4xl">
-            Sua esmalteria ainda depende de planilhas, WhatsApp e memória?
+            Sua manicure ainda depende de planilhas, WhatsApp e memória?
           </h2>
         </Reveal>
 

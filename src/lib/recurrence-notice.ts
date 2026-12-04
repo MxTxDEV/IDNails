@@ -6,7 +6,7 @@
 
 /** O aviso só sai nos primeiros dias do mês (dia 1 é o alvo; 2 e 3 cobrem uma falha do agendador). */
 export const NOTICE_LAST_DAY_OF_MONTH = 3;
-/** Janela do dia (relógio da esmalteria) em que o aviso pode sair — nada de mensagem de madrugada. */
+/** Janela do dia (relógio da manicure) em que o aviso pode sair — nada de mensagem de madrugada. */
 export const NOTICE_FIRST_HOUR = 9;
 export const NOTICE_LAST_HOUR = 19;
 
@@ -24,7 +24,7 @@ export function monthLabelPt(date: Date): string {
   return `${name.charAt(0).toUpperCase()}${name.slice(1)} de ${date.getUTCFullYear()}`;
 }
 
-/** `now` = relógio de parede da esmalteria (shopNow). */
+/** `now` = relógio de parede da manicure (shopNow). */
 export function isNoticeWindow(now: Date): boolean {
   const day = now.getUTCDate();
   const hour = now.getUTCHours();
@@ -63,7 +63,7 @@ export type NoticeSingle = { start: Date; serviceName: string; professionalName:
 export function monthlyHorarios(series: NoticeSeries[], singles: NoticeSingle[] = []): string {
   const blocks = series.map((s) => {
     const dates = s.dates.map((date) => `• ${formatNoticeDate(date)}`).join("\n");
-    return `✂️ ${s.serviceName} com ${s.professionalName}\n🔁 ${s.frequencyLabel}\n${dates}`;
+    return `💅 ${s.serviceName} com ${s.professionalName}\n🔁 ${s.frequencyLabel}\n${dates}`;
   });
   if (singles.length > 0) {
     const lines = singles.map((x) => `• ${formatNoticeDate(x.start)} — ${x.serviceName} com ${x.professionalName}`).join("\n");
@@ -82,5 +82,5 @@ export type MonthlyMessageData = {
 
 /** Valores (`{nome}`, `{mes}`, `{horarios}`…) do resumo do mês. */
 export function monthlyVars(d: MonthlyMessageData) {
-  return { nome: d.customerName, esmalteria: d.companyName, mes: d.monthLabel, horarios: monthlyHorarios(d.series, d.singles) };
+  return { nome: d.customerName, manicure: d.companyName, mes: d.monthLabel, horarios: monthlyHorarios(d.series, d.singles) };
 }

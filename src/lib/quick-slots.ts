@@ -1,7 +1,7 @@
 /**
  * Cálculo puro (sem banco) dos horários livres mostrados como botões "+" no
  * calendário. Trabalha em minutos desde 00:00 do dia (mesma convenção UTC
- * "relógio da esmalteria" do resto do sistema — ver availability-helpers).
+ * "relógio da manicure" do resto do sistema — ver availability-helpers).
  */
 
 export type Interval = { start: number; end: number };

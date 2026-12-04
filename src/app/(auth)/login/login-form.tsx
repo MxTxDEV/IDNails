@@ -26,7 +26,7 @@ export function LoginForm() {
         Entrar
       </SubmitButton>
       <p className="text-center text-sm text-foreground-muted">
-        É cliente da esmalteria?{" "}
+        É cliente da manicure?{" "}
         <Link href="/portal" className="font-medium text-secondary-light hover:underline">
           Acesse o portal do cliente
         </Link>

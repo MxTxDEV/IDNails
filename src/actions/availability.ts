@@ -23,7 +23,7 @@ async function computeSlots(professionalId: string, companyId: string, dateStr: 
 export async function getAvailableSlotsAction(professionalId: string, dateStr: string, totalDurationMinutes: number) {
   const customer = await getCurrentCustomer();
   if (!customer) return [];
-  // O cliente vê só a grade que a esmalteria definiu (padrão: de 45 em 45 min); a equipe, todos os horários.
+  // O cliente vê só a grade que a manicure definiu (padrão: de 45 em 45 min); a equipe, todos os horários.
   return computeSlots(professionalId, customer.companyId, dateStr, totalDurationMinutes, false, await loadCustomerSlotConfig(customer.companyId));
 }
 

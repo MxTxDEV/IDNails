@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { SistemaClient } from "./sistema-client";
 
-const TITLE = "IDNails | Gestão inteligente para esmalterias";
+const TITLE = "IDNails | Gestão inteligente para manicures";
 const DESCRIPTION =
-  "Agendamentos, clientes, profissionais, financeiro, PDV e relatórios em um só lugar. Organize sua esmalteria com o IDNails.";
+  "Agendamentos, clientes, profissionais, financeiro, PDV e relatórios em um só lugar. Organize sua manicure com o IDNails.";
 
 export const metadata: Metadata = {
   title: TITLE,

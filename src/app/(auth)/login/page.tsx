@@ -41,7 +41,7 @@ export default async function LoginPage() {
     <Card>
       <CardHeader>
         <h1 className="text-lg font-semibold text-foreground">Painel administrativo</h1>
-        <p className="text-sm text-foreground-muted">Entre para gerenciar sua esmalteria.</p>
+        <p className="text-sm text-foreground-muted">Entre para gerenciar sua manicure.</p>
       </CardHeader>
       <CardContent>
         <LoginForm />

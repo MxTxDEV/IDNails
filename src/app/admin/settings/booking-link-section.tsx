@@ -88,7 +88,7 @@ export function BookingLinkSection({ slug: initialSlug, onlineBookingEnabled: in
         <div>
           <p className="text-sm font-medium text-foreground">Agendamento online</p>
           <p className="text-xs text-foreground-muted">
-            {enabled ? "Sua esmalteria aparece em /agendar e aceita novos agendamentos." : "Sua esmalteria está oculta e não aceita novos agendamentos online."}
+            {enabled ? "Sua manicure aparece em /agendar e aceita novos agendamentos." : "Sua manicure está oculta e não aceita novos agendamentos online."}
           </p>
         </div>
         <button
@@ -156,7 +156,7 @@ export function BookingLinkSection({ slug: initialSlug, onlineBookingEnabled: in
 
       <div className="space-y-2">
         <Label className="flex items-center gap-1.5">
-          <QrCodeIcon className="h-4 w-4" /> Divulgue sua esmalteria
+          <QrCodeIcon className="h-4 w-4" /> Divulgue sua manicure
         </Label>
         <div className="flex flex-col items-center gap-3 rounded-xl border p-4 sm:flex-row sm:items-start">
           {qrDataUrl ? (

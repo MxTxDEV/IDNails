@@ -258,7 +258,7 @@ export type CreateRecurringParams = {
   /** Presente = criado por staff em nome do cliente → aprovação implícita (ver nota em createRecurringAppointmentCore). Ausente = solicitado pelo próprio cliente → PENDING_APPROVAL. */
   createdByUserId?: string | null;
   /**
-   * Datas já definidas (a tela mostra a prévia, a esmalteria tira as que estão ocupadas ou escolhe à mão).
+   * Datas já definidas (a tela mostra a prévia, a manicure tira as que estão ocupadas ou escolhe à mão).
    * Presente: a recorrência tem exatamente estas datas (em ordem, sem repetir) e `startDate` é ignorada.
    */
   dates?: Date[];
@@ -379,7 +379,7 @@ export async function createRecurringAppointmentCore(params: CreateRecurringPara
       }
       // Marcou o horário e a recorrência de uma vez: o cliente recebe UMA mensagem na hora com as datas.
       await notifyRecurringScheduledByShop(series.id, params.companyId).catch((error) => {
-        console.error("[whatsapp] falha ao avisar o cliente da recorrência agendada pela esmalteria:", error);
+        console.error("[whatsapp] falha ao avisar o cliente da recorrência agendada pela manicure:", error);
       });
     } else {
       await createNotification({
@@ -1145,7 +1145,7 @@ export async function cancelRecurringAppointmentCore(params: {
       }
     }
 
-    // Quem cancela é a esmalteria (não o próprio cliente) e a recorrência já estava valendo: avisa o cliente uma vez.
+    // Quem cancela é a manicure (não o próprio cliente) e a recorrência já estava valendo: avisa o cliente uma vez.
     if (params.actorUserId && !params.actorCustomerId && (previousStatus === "ACTIVE" || previousStatus === "PAUSED")) {
       await sendRecurringCancelled(params.companyId, series.customer.whatsapp, series.customerId, {
         customerName: series.customer.fullName,

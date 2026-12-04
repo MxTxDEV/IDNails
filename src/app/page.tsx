@@ -12,7 +12,7 @@ export default function LandingPage() {
       </div>
       <p className="mb-10 max-w-xl text-center text-foreground-muted">
         Agendamento online, gestão financeira e comunicação por WhatsApp em um só lugar,
-        para esmalterias que querem crescer com organização.
+        para manicures que querem crescer com organização.
       </p>
 
       <div className="mb-6 flex flex-col gap-3 sm:flex-row">
@@ -32,7 +32,7 @@ export default function LandingPage() {
         href="/sistema"
         className="mb-12 inline-flex items-center gap-1.5 text-sm font-medium text-secondary-light hover:underline"
       >
-        É dono de esmalteria? Conheça o sistema
+        É dono de manicure? Conheça o sistema
         <ArrowRight className="h-3.5 w-3.5" />
       </Link>
 

@@ -5,9 +5,9 @@ import { linkDuplicateCustomers } from "@/lib/customer-link";
 const FLAG_KEY = "customers_linked_v1";
 
 /**
- * Uma vez por esmalteria: une os cadastros repetidos do mesmo cliente (mesmo celular com e sem o 9, ex.: o que a
- * esmalteria cadastrou e o que nasceu quando o cliente entrou no app). Depois grava um marcador e não repete —
- * dali em diante o vínculo acontece na hora, no login do cliente e no cadastro pela esmalteria.
+ * Uma vez por manicure: une os cadastros repetidos do mesmo cliente (mesmo celular com e sem o 9, ex.: o que a
+ * manicure cadastrou e o que nasceu quando o cliente entrou no app). Depois grava um marcador e não repete —
+ * dali em diante o vínculo acontece na hora, no login do cliente e no cadastro pela manicure.
  */
 export async function linkExistingCustomersOnce() {
   const companies = await prisma.company.findMany({ select: { id: true, name: true } });

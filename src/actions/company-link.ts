@@ -17,7 +17,7 @@ const slugSchema = z
  * Atualiza o slug público da própria empresa (link de /agendar/{slug}). Só o
  * ADMIN da empresa pode alterar, e só o slug da SUA PRÓPRIA empresa —
  * companyId sempre vem da sessão, nunca de um id enviado pelo formulário.
- * Em conflito, sugere o próximo disponível (ex: esmalteria-imperial-2).
+ * Em conflito, sugere o próximo disponível (ex: manicure-imperial-2).
  */
 export async function updateCompanySlugAction(_prev: ActionResult<{ slug: string }> | undefined, formData: FormData): Promise<ActionResult<{ slug: string }>> {
   try {

@@ -4,7 +4,7 @@ import { KIND_DEFS, renderTemplate, whenLabel, type AutomationKind } from "./aut
 
 /**
  * Montagem dos valores (`{nome}`, `{data}`…) de cada mensagem automática e as funções que geram o
- * TEXTO PADRÃO. O texto que a esmalteria edita na tela fica no banco (WhatsappAutomation.template) e
+ * TEXTO PADRÃO. O texto que a manicure edita na tela fica no banco (WhatsappAutomation.template) e
  * é renderizado com os MESMOS valores — ver src/lib/whatsapp/automations.ts.
  */
 
@@ -27,7 +27,7 @@ export function appointmentVars(d: AppointmentMessageData & { companyName?: stri
     link: d.confirmUrl ?? "",
     confirmacao: d.confirmUrl ? `✅ Confirme seu horário com um toque:\n${d.confirmUrl}` : "",
     nome: d.customerName,
-    esmalteria: d.companyName,
+    manicure: d.companyName,
     data: d.date,
     hora: d.time,
     profissional: d.professionalName,
@@ -38,13 +38,13 @@ export function appointmentVars(d: AppointmentMessageData & { companyName?: stri
 }
 
 export function cancellationVars(d: Pick<AppointmentMessageData, "customerName" | "date" | "time"> & { companyName?: string }): Vars {
-  return { nome: d.customerName, esmalteria: d.companyName, data: d.date, hora: d.time };
+  return { nome: d.customerName, manicure: d.companyName, data: d.date, hora: d.time };
 }
 
 export function thanksVars(d: { customerName: string; companyName: string; reviewUrl?: string }): Vars {
   return {
     nome: d.customerName,
-    esmalteria: d.companyName,
+    manicure: d.companyName,
     avaliacao: d.reviewUrl
       ? `Podemos contar com sua avaliação? Isso nos ajuda muito a melhorar:\n${d.reviewUrl}`
       : "Se puder, conte pra gente o que achou do atendimento — sua opinião é muito importante!",
@@ -60,7 +60,7 @@ export function waitlistVars(d: {
   time: string;
   confirmByTime: string;
 }): Vars {
-  return { nome: d.customerName, esmalteria: d.companyName, servico: d.serviceName, profissional: d.professionalName, data: d.date, hora: d.time, prazo: d.confirmByTime };
+  return { nome: d.customerName, manicure: d.companyName, servico: d.serviceName, profissional: d.professionalName, data: d.date, hora: d.time, prazo: d.confirmByTime };
 }
 
 export function recurringApprovedVars(d: {
@@ -74,7 +74,7 @@ export function recurringApprovedVars(d: {
 }): Vars {
   return {
     nome: d.customerName,
-    esmalteria: d.companyName,
+    manicure: d.companyName,
     servico: d.serviceName,
     profissional: d.professionalName,
     frequencia: d.frequencyLabel,
@@ -87,13 +87,13 @@ export function recurringApprovedVars(d: {
 }
 
 export function recurringRejectedVars(d: { customerName: string; companyName?: string; serviceName: string; reason?: string }): Vars {
-  return { nome: d.customerName, esmalteria: d.companyName, servico: d.serviceName, motivo: d.reason ? `Motivo: ${d.reason}` : "" };
+  return { nome: d.customerName, manicure: d.companyName, servico: d.serviceName, motivo: d.reason ? `Motivo: ${d.reason}` : "" };
 }
 
 export function recurringCancelledVars(d: { customerName: string; companyName?: string; serviceName: string; professionalName: string; cancelledCount: number }): Vars {
   return {
     nome: d.customerName,
-    esmalteria: d.companyName,
+    manicure: d.companyName,
     servico: d.serviceName,
     profissional: d.professionalName,
     desmarcados: d.cancelledCount === 0 ? "" : d.cancelledCount === 1 ? "O próximo horário dela foi desmarcado." : `Os ${d.cancelledCount} próximos horários dela foram desmarcados.`,
@@ -113,7 +113,7 @@ export function recurringBookedVars(d: {
   const list = d.dates.map((date) => `• ${formatNoticeDate(date)}`).join("\n");
   return {
     nome: d.customerName,
-    esmalteria: d.companyName,
+    manicure: d.companyName,
     servico: d.serviceName,
     profissional: d.professionalName,
     frequencia: d.frequencyLabel,
@@ -138,7 +138,7 @@ export function morningVars(d: {
   return {
     confirmacoes,
     nome: d.customerName,
-    esmalteria: d.companyName,
+    manicure: d.companyName,
     chamada: d.items.length > 1 ? "Você tem horários marcados hoje" : "Você tem um horário marcado hoje",
     horarios: d.items
       .map((i) => {

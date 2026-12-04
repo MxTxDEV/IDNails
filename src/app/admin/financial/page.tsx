@@ -133,7 +133,7 @@ export default async function FinancialOverviewPage({
           </div>
           {professionalsRevenue.unassigned > 0 && (
             <p className="text-xs text-foreground-muted">
-              Mais {formatCurrency(professionalsRevenue.unassigned)} em receitas lançadas sem profissional (ex: receitas manuais) — ficam só no total da esmalteria.
+              Mais {formatCurrency(professionalsRevenue.unassigned)} em receitas lançadas sem profissional (ex: receitas manuais) — ficam só no total da manicure.
             </p>
           )}
         </div>

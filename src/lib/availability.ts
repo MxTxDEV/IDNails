@@ -11,7 +11,7 @@ const SLOT_STEP_MINUTES = 15;
 
 /**
  * Janela em que o painel pode marcar "fora do expediente" (mesmo da grade da agenda): das 05h às 22h.
- * Só vale para quem é da esmalteria (administrador e profissionais) — o portal do cliente continua preso ao
+ * Só vale para quem é da manicure (administrador e profissionais) — o portal do cliente continua preso ao
  * expediente, às folgas e aos feriados.
  */
 export const OUTSIDE_HOURS_START = "05:00";
@@ -61,7 +61,7 @@ export async function getAvailableSlots(params: {
   allowOutsideHours?: boolean;
   /**
    * Portal do cliente: em vez de todos os horários de 15 em 15 min (o que a equipe vê), só a grade escolhida
-   * pela esmalteria ("a cada N minutos", contada de uma hora de início). Nunca vale junto de `allowOutsideHours`.
+   * pela manicure ("a cada N minutos", contada de uma hora de início). Nunca vale junto de `allowOutsideHours`.
    */
   customerGrid?: CustomerSlotConfig;
 }): Promise<TimeSlot[]> {
@@ -100,7 +100,7 @@ export async function getAvailableSlots(params: {
   const breakStart = dayBreak ? timeOnDate(day, dayBreak.start) : null;
   const breakEnd = dayBreak ? timeOnDate(day, dayBreak.end) : null;
 
-  // Horários são guardados como relógio de parede em UTC: compara com o relógio da esmalteria, não o do servidor.
+  // Horários são guardados como relógio de parede em UTC: compara com o relógio da manicure, não o do servidor.
   const now = shopNow();
 
   const [existingAppointments, blocks, activeHolds] = await Promise.all([
@@ -134,7 +134,7 @@ export async function getAvailableSlots(params: {
   const slots: TimeSlot[] = [];
   const durationMs = params.totalDurationMinutes * 60_000;
 
-  // Cliente: segue a grade da esmalteria (início + intervalo). Equipe: de 15 em 15 min a partir da abertura.
+  // Cliente: segue a grade da manicure (início + intervalo). Equipe: de 15 em 15 min a partir da abertura.
   const grid = outside ? undefined : params.customerGrid;
   const stepMs = (grid ? grid.stepMin : SLOT_STEP_MINUTES) * 60_000;
   const firstCandidate = grid ? new Date(day.getTime() + firstGridMinute(grid, hhmmToMin(workingHour.startTime)) * 60_000) : new Date(dayStart);

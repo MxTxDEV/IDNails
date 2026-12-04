@@ -1,7 +1,7 @@
 {
   "name": "IDNails",
   "short_name": "IDNails",
-  "description": "Gestão completa para esmalterias: agenda, clientes, financeiro e equipe.",
+  "description": "Gestão completa para manicures: agenda, clientes, financeiro e equipe.",
   "start_url": "/admin/dashboard",
   "display": "standalone",
   "background_color": "#fff5f8",

@@ -5,7 +5,7 @@ import { extendAllRecurringSeries, RECURRENCE_EXTENSION_TARGET } from "@/lib/rec
 const FLAG_KEY = "recurrence_extended_until";
 
 /**
- * Estende UMA vez, por esmalteria, as recorrências que já estavam cadastradas até dezembro de 2027 (continuando a
+ * Estende UMA vez, por manicure, as recorrências que já estavam cadastradas até dezembro de 2027 (continuando a
  * frequência de cada uma). Depois de rodar sem erro, grava um marcador na empresa e não repete. Para refazer,
  * apague o marcador `recurrence_extended_until` da empresa.
  */

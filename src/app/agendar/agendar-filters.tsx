@@ -76,7 +76,7 @@ export function AgendarFilters() {
           <Input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Buscar esmalteria pelo nome..."
+            placeholder="Buscar manicure pelo nome..."
             className="pl-9"
           />
         </div>
@@ -105,7 +105,7 @@ export function AgendarFilters() {
         )}
       </div>
       {locError && <p className="text-xs text-danger">{locError}</p>}
-      {hasLocation && <p className="text-xs text-foreground-muted">Mostrando as esmalterias mais próximas de você primeiro.</p>}
+      {hasLocation && <p className="text-xs text-foreground-muted">Mostrando as manicures mais próximas de você primeiro.</p>}
     </div>
   );
 }

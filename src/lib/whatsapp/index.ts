@@ -123,7 +123,7 @@ export async function sendWhatsapp(params: {
 }
 
 /**
- * Número da esmalteria para alertas internos. Prioriza a configuração
+ * Número da manicure para alertas internos. Prioriza a configuração
  * própria da empresa (SystemSetting "shop_whatsapp"); em seguida o número
  * realmente conectado na instância do Evolution API (o que foi pareado
  * escaneando o QR code em /admin/whatsapp) — nunca um valor fixo no código.
@@ -176,7 +176,7 @@ export async function sendWithRule(params: {
   customerId: string;
   vars: Vars;
 }): Promise<WhatsappSendResult> {
-  const companyName = params.vars.esmalteria ?? (await companyDisplayName(params.companyId));
+  const companyName = params.vars.manicure ?? (await companyDisplayName(params.companyId));
   const template = fixConfirmLinkMisuse(templateOf(params.rule), {
     confirmacao: params.vars.confirmacao !== undefined,
     confirmacoes: params.vars.confirmacoes !== undefined,
@@ -185,12 +185,12 @@ export async function sendWithRule(params: {
     ...params.vars,
     // As mensagens automáticas chamam o cliente só pelo primeiro nome.
     ...(params.vars.nome !== undefined ? { nome: firstName(String(params.vars.nome)) } : {}),
-    esmalteria: companyName,
+    manicure: companyName,
     link_agendamento: await bookingLinkVar(params.companyId),
   });
   // Lembrete antes do horário: a observação do agendamento sempre vai (mesmo em texto personalizado sem o campo).
   if (params.rule.kind === "REMINDER_BEFORE") filled = ensureObservation(filled, template, params.vars.observacao);
-  // Link de divulgação ao fim de toda mensagem automática (a menos que a esmalteria desligue o rodapé).
+  // Link de divulgação ao fim de toda mensagem automática (a menos que a manicure desligue o rodapé).
   const message = await withBookingFooter(params.companyId, filled, template);
   return sendWhatsapp({ companyId: params.companyId, phone: params.phone, customerId: params.customerId, message });
 }
@@ -236,7 +236,7 @@ export async function sendRecurringApproved(
   return sendAutomated({ companyId, kind: "RECURRING_APPROVED", phone, customerId, vars: recurringApprovedVars(data) });
 }
 
-/** A esmalteria cancelou a recorrência: UMA mensagem (não uma por horário desmarcado). */
+/** A manicure cancelou a recorrência: UMA mensagem (não uma por horário desmarcado). */
 export async function sendRecurringCancelled(
   companyId: string,
   phone: string,
@@ -265,7 +265,7 @@ export async function sendAppointmentRequestReceived(
   return sendAutomated({ companyId, kind: "REQUEST_RECEIVED", phone, customerId, vars: appointmentVars(data) });
 }
 
-/** Tempo real: a esmalteria marcou um horário avulso pro cliente. */
+/** Tempo real: a manicure marcou um horário avulso pro cliente. */
 export async function sendAppointmentScheduledByShop(
   companyId: string,
   phone: string,
@@ -275,7 +275,7 @@ export async function sendAppointmentScheduledByShop(
   return sendAutomated({ companyId, kind: "BOOKED_BY_SHOP", phone, customerId, vars: appointmentVars(data) });
 }
 
-/** Tempo real: a esmalteria marcou o horário e a recorrência do cliente de uma vez. */
+/** Tempo real: a manicure marcou o horário e a recorrência do cliente de uma vez. */
 export async function sendRecurringScheduledByShop(
   companyId: string,
   phone: string,
@@ -295,27 +295,27 @@ export async function sendMonthlyRecurrenceNotice(companyId: string, phone: stri
   return sendAutomated({ companyId, kind: "MONTHLY_SUMMARY", phone, customerId, vars: monthlyVars(data) });
 }
 
-/** Notifica o WhatsApp da esmalteria sobre um novo agendamento recebido. */
+/** Notifica o WhatsApp da manicure sobre um novo agendamento recebido. */
 export async function sendNewAppointmentAlertToShop(companyId: string, data: AppointmentMessageData & { status?: string }) {
   const phone = await studioNumber(companyId);
   if (!phone) {
     console.warn(
-      "[WhatsApp] Número da esmalteria indisponível (instância não conectada e número da empresa não definido) — alerta não enviado."
+      "[WhatsApp] Número da manicure indisponível (instância não conectada e número da empresa não definido) — alerta não enviado."
     );
-    return { ok: false as const, errorMessage: "Número da esmalteria não configurado nem conectado." };
+    return { ok: false as const, errorMessage: "Número da manicure não configurado nem conectado." };
   }
   return sendWhatsapp({ companyId, phone, message: newAppointmentInternalTemplate(data) });
 }
 
-/** Notifica o WhatsApp da esmalteria sobre uma nova solicitação de recorrência aguardando análise. */
+/** Notifica o WhatsApp da manicure sobre uma nova solicitação de recorrência aguardando análise. */
 export async function sendRecurringRequestAlertToShop(
   companyId: string,
   data: { customerName: string; serviceName: string; professionalName: string; time: string; frequencyLabel: string; startDate: string; occurrencesLabel: string }
 ) {
   const phone = await studioNumber(companyId);
   if (!phone) {
-    console.warn("[WhatsApp] Número da esmalteria indisponível — alerta de recorrência não enviado.");
-    return { ok: false as const, errorMessage: "Número da esmalteria não configurado nem conectado." };
+    console.warn("[WhatsApp] Número da manicure indisponível — alerta de recorrência não enviado.");
+    return { ok: false as const, errorMessage: "Número da manicure não configurado nem conectado." };
   }
   return sendWhatsapp({ companyId, phone, message: recurringRequestInternalTemplate(data) });
 }

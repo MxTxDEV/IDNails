@@ -12,7 +12,7 @@ export function FinalCta() {
       <Reveal>
         <div className="mx-auto max-w-2xl text-center">
           <h2 className="text-3xl font-extrabold leading-tight text-[var(--ic-white)] sm:text-4xl">
-            Sua esmalteria pode continuar no improviso.
+            Sua manicure pode continuar no improviso.
             <br />
             Ou começar a ser administrada <span className="text-[var(--ic-red)]">como um negócio.</span>
           </h2>

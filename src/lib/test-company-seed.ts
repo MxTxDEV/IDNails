@@ -18,12 +18,12 @@ import { generateSeedPassword } from "@/lib/seed-credentials";
  */
 export async function runTestCompanySeed() {
   const company = await prisma.company.upsert({
-    where: { slug: "esmalteria-teste" },
+    where: { slug: "manicure-teste" },
     update: {},
     create: {
-      name: "Esmalteria Teste",
-      tradeName: "Esmalteria Teste",
-      slug: "esmalteria-teste",
+      name: "Manicure Teste",
+      tradeName: "Manicure Teste",
+      slug: "manicure-teste",
       whatsapp: "+5531999990000",
       status: "ACTIVE",
     },

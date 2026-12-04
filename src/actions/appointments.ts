@@ -58,7 +58,7 @@ export async function createAppointmentCore(
     excludeWaitlistEntryId?: string;
     /** Só o painel: aceita fora do expediente/intervalo. */
     allowOutsideHours?: boolean;
-    /** Portal do cliente: o horário tem que estar na grade que a esmalteria escolheu (45 em 45 min, etc.). */
+    /** Portal do cliente: o horário tem que estar na grade que a manicure escolheu (45 em 45 min, etc.). */
     customerGrid?: CustomerSlotConfig;
     /** Marcação em lote (datas de uma recorrência): sem um aviso de "novo agendamento" por data — a equipe já sabe o que está criando. */
     quiet?: boolean;
@@ -90,7 +90,7 @@ export async function createAppointmentCore(
       return actionError(new Error("Não é possível agendar em um horário no passado."));
     }
 
-    // Cliente só marca nos horários da grade da esmalteria — mesmo que alguém chame a ação por fora da tela.
+    // Cliente só marca nos horários da grade da manicure — mesmo que alguém chame a ação por fora da tela.
     if (options?.customerGrid && !options.allowOutsideHours) {
       const workingHour = await prisma.professionalWorkingHour.findUnique({
         where: { professionalId_weekday: { professionalId: data.professionalId, weekday: appointmentDate.getUTCDay() } },
@@ -291,7 +291,7 @@ export async function createAppointmentsAsAdmin(
   if (result.ok && result.data) {
     for (const id of result.data.ids) {
       await notifyAppointmentScheduledByShop(id, user.companyId).catch((error) => {
-        console.error("[whatsapp] falha ao avisar o cliente do agendamento feito pela esmalteria:", error);
+        console.error("[whatsapp] falha ao avisar o cliente do agendamento feito pela manicure:", error);
       });
     }
   }
@@ -326,13 +326,13 @@ export async function createAppointmentAsAdmin(
   // O profissional/recepção marcou pelo cliente: avisa o cliente no WhatsApp na hora (nunca derruba o agendamento).
   if (result.ok && result.data) {
     await notifyAppointmentScheduledByShop(result.data.id, user.companyId).catch((error) => {
-      console.error("[whatsapp] falha ao avisar o cliente do agendamento feito pela esmalteria:", error);
+      console.error("[whatsapp] falha ao avisar o cliente do agendamento feito pela manicure:", error);
     });
   }
   return result;
 }
 
-/** Edita a observação de um agendamento (ex: "manicure da filha Pedro"). Vazio apaga. */
+/** Edita a observação de um agendamento (ex: "unhas curtas, esmalte nude"). Vazio apaga. */
 export async function updateAppointmentNotesAction(appointmentId: string, notes: string): Promise<ActionResult> {
   try {
     const user = await requireAdminContext();

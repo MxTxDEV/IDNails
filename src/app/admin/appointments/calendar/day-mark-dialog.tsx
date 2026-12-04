@@ -17,7 +17,7 @@ import { Select } from "@/components/ui/select";
 const brDate = (iso: string) => iso.split("-").reverse().join("/");
 const TITLE_PLACEHOLDER: Record<MarkKind, string> = {
   HOLIDAY: "Ex: Finados",
-  DAY_OFF: "Ex: Folga do Marcos",
+  DAY_OFF: "Ex: Folga da Camila",
   OUT_OF_HOURS: "Ex: Manutenção, evento…",
 };
 
@@ -153,7 +153,7 @@ function DayMarkModal({
           <div className="space-y-1.5">
             <Label htmlFor="mark-professional">Vale para</Label>
             <Select id="mark-professional" value={professionalId} onChange={(e) => setProfessionalId(e.target.value)}>
-              <option value="">Toda a esmalteria</option>
+              <option value="">Toda a manicure</option>
               {professionals.map((b) => (
                 <option key={b.id} value={b.id}>
                   Só {b.name}

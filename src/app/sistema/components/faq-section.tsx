@@ -7,7 +7,7 @@ import { Reveal } from "@/app/admin/dashboard/components/reveal";
 const FAQ_ITEMS = [
   {
     q: "O que é o IDNails?",
-    a: "Um sistema completo de gestão para esmalterias: agenda, clientes, profissionais, financeiro, PDV e relatórios em um só lugar.",
+    a: "Um sistema completo de gestão para manicures: agenda, clientes, profissionais, financeiro, PDV e relatórios em um só lugar.",
   },
   {
     q: "Preciso instalar alguma coisa?",
@@ -19,7 +19,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "O sistema possui agendamento online?",
-    a: "Sim. Sua esmalteria ganha uma página própria onde os clientes escolhem serviço, profissional e horário e agendam sozinhos, sem precisar ligar ou mandar mensagem.",
+    a: "Sim. Sua manicure ganha uma página própria onde os clientes escolhem serviço, profissional e horário e agendam sozinhos, sem precisar ligar ou mandar mensagem.",
   },
   {
     q: "Posso controlar o financeiro?",
@@ -27,7 +27,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Existe teste grátis?",
-    a: "Sim. Fale com a gente pelo WhatsApp e comece a testar o IDNails na sua esmalteria.",
+    a: "Sim. Fale com a gente pelo WhatsApp e comece a testar o IDNails na sua manicure.",
   },
   {
     q: "Funciona no celular?",

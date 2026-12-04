@@ -129,7 +129,7 @@ export default async function ProfessionalFinancialPage({
             <p className="text-lg font-semibold text-foreground">{formatCurrency(data.averageTicket)}</p>
           </div>
           <div>
-            <p className="text-xs text-foreground-muted">Parte do faturamento da esmalteria</p>
+            <p className="text-xs text-foreground-muted">Parte do faturamento da manicure</p>
             <p className="text-lg font-semibold text-foreground">{formatPercent(data.shareOfTotal)}</p>
             <p className="text-xs text-foreground-muted">de {formatCurrency(data.companyTotal)}</p>
           </div>

@@ -15,7 +15,7 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const resolution = await resolvePublicCompany(slug);
-  if (resolution.kind === "not_found") return { title: "Esmalteria não encontrada" };
+  if (resolution.kind === "not_found") return { title: "Manicure não encontrada" };
 
   const name = resolution.kind === "available" ? resolution.company.name : resolution.name;
   const title = `Agende seu horário | ${name}`;
@@ -44,7 +44,7 @@ export default async function CompanyBookingLandingPage({ params }: Props) {
 
   const { company } = resolution;
 
-  // Cliente que já entrou (cadastro único): o link da esmalteria abre direto nos horários dele, com confirmar/cancelar.
+  // Cliente que já entrou (cadastro único): o link da manicure abre direto nos horários dele, com confirmar/cancelar.
   // Quem ainda não entrou vê esta página, com os botões de agendar e de "Meus horários".
   const customer = await getCurrentCustomer();
   if (customer && customer.companyId === company.id) redirect(`/portal/${company.slug}/appointments`);
@@ -60,7 +60,7 @@ export default async function CompanyBookingLandingPage({ params }: Props) {
     <div className="min-h-screen">
       <header className="sticky top-0 z-10 flex items-center justify-between border-b bg-[var(--background)]/80 px-4 py-3 backdrop-blur-md sm:px-6">
         <Link href="/agendar" className="text-sm text-foreground-muted hover:text-foreground">
-          ← Todas as esmalterias
+          ← Todas as manicures
         </Link>
       </header>
 

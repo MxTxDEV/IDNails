@@ -35,7 +35,7 @@ export function SistemaClient() {
       <ShowcaseSection
         eyebrow="Financeiro"
         headline="Pare de administrar no escuro."
-        text="Saiba quanto sua esmalteria vende, quanto cada profissional produz e onde está o dinheiro do seu negócio."
+        text="Saiba quanto sua manicure vende, quanto cada profissional produz e onde está o dinheiro do seu negócio."
         bullets={["Entradas e saídas separadas por categoria", "Ticket médio e faturamento sempre à vista", "Histórico completo de cada transação"]}
         imageSrc="/marketing/screenshot-financeiro.png"
         imageAlt="Tela financeira do IDNails mostrando saldo do período, receitas por categoria e transações"

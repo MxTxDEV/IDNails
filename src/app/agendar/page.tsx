@@ -7,8 +7,8 @@ import { CompanyCard } from "./company-card";
 import { AgendarFilters } from "./agendar-filters";
 
 export const metadata = {
-  title: "Escolha uma esmalteria | Agendamento online",
-  description: "Encontre a esmalteria ideal e agende seu horário em poucos cliques.",
+  title: "Escolha uma manicure | Agendamento online",
+  description: "Encontre a manicure ideal e agende seu horário em poucos cliques.",
 };
 
 type SearchParams = { page?: string; q?: string; maxPrice?: string; lat?: string; lng?: string };
@@ -50,9 +50,9 @@ export default async function AgendarPage({ searchParams }: { searchParams: Prom
 
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
         <div className="mb-8 text-center sm:mb-10">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Escolha uma esmalteria</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Escolha uma manicure</h1>
           <p className="mt-2 text-sm text-foreground-muted sm:text-base">
-            Encontre a esmalteria ideal e agende seu horário.
+            Encontre a manicure ideal e agende seu horário.
           </p>
         </div>
 
@@ -61,11 +61,11 @@ export default async function AgendarPage({ searchParams }: { searchParams: Prom
         {companies.length === 0 ? (
           <EmptyState
             icon={Store}
-            title={query || maxPrice != null ? "Nenhuma esmalteria encontrada" : "Nenhuma esmalteria disponível no momento"}
+            title={query || maxPrice != null ? "Nenhuma manicure encontrada" : "Nenhuma manicure disponível no momento"}
             description={
               query || maxPrice != null
                 ? "Tente ajustar a busca ou o filtro de preço."
-                : "Volte em breve — novas esmalterias aparecem aqui assim que habilitam o agendamento online."
+                : "Volte em breve — novas manicures aparecem aqui assim que habilitam o agendamento online."
             }
           />
         ) : (

@@ -35,7 +35,7 @@ type CustomerNotice = {
  * mensagem de WhatsApp com todas as datas e horários dele (as da recorrência agrupadas e, à
  * parte, os avulsos), em todas as empresas.
  *
- * - Só roda nos primeiros dias do mês, entre 9h e 19h (relógio da esmalteria): o dia 1 é o
+ * - Só roda nos primeiros dias do mês, entre 9h e 19h (relógio da manicure): o dia 1 é o
  *   alvo e os dias 2–3 cobrem uma falha do agendador. Fora disso não faz nada.
  * - Idempotente por cliente+mês (tabela monthly_recurrence_notices): dá pra acionar a cada
  *   poucos minutos, ou duas vezes ao mesmo tempo, que cada cliente recebe no máximo uma vez.
@@ -144,7 +144,7 @@ export async function sendMonthlyRecurrenceNotices(options: { limit?: number; sp
   let failed = 0;
   let processed = 0;
   for (const entry of pending) {
-    // Qual texto vale para este cliente (por tipo de cliente), entre as regras abertas da esmalteria dele.
+    // Qual texto vale para este cliente (por tipo de cliente), entre as regras abertas da manicure dele.
     const companyRules = open.filter((rule) => rule.companyId === entry.companyId);
     const segments = companyRules.some((rule) => rule.audience !== "ALL")
       ? await getCustomerSegments(entry.companyId, entry.customerId)

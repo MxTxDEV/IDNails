@@ -17,7 +17,7 @@ export const RECURRING_GENERATION_HORIZON_MONTHS = 3;
 /** Trava de segurança contra geração desenfreada — nunca deveria ser atingida em uso normal. */
 const MAX_OCCURRENCES_PER_GENERATION = 400;
 
-/** Quanto tempo a esmalteria marca de uma vez quando escolhe "por 2 anos" (não é infinito: acaba no fim desse prazo). */
+/** Quanto tempo a manicure marca de uma vez quando escolhe "por 2 anos" (não é infinito: acaba no fim desse prazo). */
 export const RECURRING_SPAN_MONTHS = 24;
 /** Máximo de datas de uma recorrência (por segurança: cada data vira um agendamento). */
 export const MAX_SERIES_DATES = 200;
@@ -165,7 +165,7 @@ export function describeFrequency(unit: RecurringFrequencyUnit, interval: number
 
 
 // ---------------------------------------------------------------------------
-// Datas da recorrência escolhidas na criação (tela da esmalteria)
+// Datas da recorrência escolhidas na criação (tela da manicure)
 // ---------------------------------------------------------------------------
 
 export type SeriesEnd =
@@ -224,7 +224,7 @@ export function parseDateList(list: string[], notBefore: Date): { ok: true; date
   return { ok: true, dates };
 }
 
-/** Texto da frequência de uma série: "Datas escolhidas" quando a esmalteria marcou uma a uma. */
+/** Texto da frequência de uma série: "Datas escolhidas" quando a manicure marcou uma a uma. */
 export function describeSeries(series: { frequencyUnit: RecurringFrequencyUnit; intervalValue: number; manualDates?: boolean | null }): string {
   return series.manualDates ? "Datas escolhidas" : describeFrequency(series.frequencyUnit, series.intervalValue);
 }

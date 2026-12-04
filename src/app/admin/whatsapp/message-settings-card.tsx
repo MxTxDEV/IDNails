@@ -11,7 +11,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-/** Link de divulgação da esmalteria + o rodapé que vai no fim de TODA mensagem automática. */
+/** Link de divulgação da manicure + o rodapé que vai no fim de TODA mensagem automática. */
 export function MessageSettingsCard({
   initial,
   suggestedLink,
@@ -30,7 +30,7 @@ export function MessageSettingsCard({
   const dirty = link !== initial.bookingLink || enabled !== initial.footerEnabled || text !== initial.footerText;
   const effectiveLink = link.trim() || suggestedLink;
   const preview = effectiveLink
-    ? applyFooter("Olá, João! 💈\n\n(…sua mensagem…)", { enabled, text, link: effectiveLink, templateUsesLink: false })
+    ? applyFooter("Olá, João! 💅\n\n(…sua mensagem…)", { enabled, text, link: effectiveLink, templateUsesLink: false })
     : "Sem link de agendamento: informe o link acima para ele ir nas mensagens.";
 
   function save() {
@@ -54,7 +54,7 @@ export function MessageSettingsCard({
         <h2 className="text-lg font-semibold text-foreground">Link de agendamento em todas as mensagens</h2>
       </div>
       <p className="text-sm text-foreground-muted">
-        O link de divulgação da esmalteria vai no <strong className="text-foreground">final de toda mensagem automática</strong> (lembretes, confirmação,
+        O link de divulgação da manicure vai no <strong className="text-foreground">final de toda mensagem automática</strong> (lembretes, confirmação,
         cancelamento, resumo do mês…), para o cliente agendar de novo com um toque.
       </p>
 
@@ -64,7 +64,7 @@ export function MessageSettingsCard({
           id="wa-link"
           value={link}
           onChange={(e) => setLink(e.target.value)}
-          placeholder={suggestedLink ?? "https://seusite.com/agendar/sua-esmalteria"}
+          placeholder={suggestedLink ?? "https://seusite.com/agendar/sua-manicure"}
           inputMode="url"
         />
         {!link.trim() && suggestedLink && <p className="text-xs text-foreground-muted">Em branco: o sistema usa {suggestedLink}</p>}

@@ -1,6 +1,6 @@
-# IDNails — Gestão de Esmalteria (SaaS)
+# IDNails — Gestão de Manicure (SaaS)
 
-Sistema completo de gestão para esmalterias: agendamento online com prevenção
+Sistema completo de gestão para manicures: agendamento online com prevenção
 de conflitos, portal do cliente, comunicação por WhatsApp, financeiro
 (receitas, despesas, fluxo de caixa), metas e dashboard administrativo.
 
@@ -12,7 +12,7 @@ em duas versões: empilhada (`public/logo-idnails-dark.png`, login e home) e hor
 (`public/icon-*.png`, `src/app/icon.png`, `src/app/apple-icon.png`) usam só a unha.
 
 > Derivado do iCortes (gestão de barbearia): mesma arquitetura, com o vocabulário
-> trocado para esmalteria — "barbeiro" virou "profissional" e os serviços de exemplo
+> trocado para manicure — "barbeiro" virou "profissional" e os serviços de exemplo
 > são de unhas.
 
 ## Estoque

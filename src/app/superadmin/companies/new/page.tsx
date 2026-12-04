@@ -9,7 +9,7 @@ export default function NewCompanyPage() {
       <h1 className="text-2xl font-semibold text-foreground">Nova empresa</h1>
       <Card>
         <CardHeader>
-          <CardTitle>Dados da esmalteria e do administrador inicial</CardTitle>
+          <CardTitle>Dados da manicure e do administrador inicial</CardTitle>
         </CardHeader>
         <CardContent>
           <NewCompanyForm />

@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
 
 /**
- * Endereço público do sistema (https://suaesmalteria.com.br), usado nos links que vão por WhatsApp
+ * Endereço público do sistema (https://suamanicure.com.br), usado nos links que vão por WhatsApp
  * (ex: confirmar o horário). Ordem: variável APP_URL (recomendado em produção) → o endereço da
  * requisição em andamento → o último endereço visto por uma rota de cron.
  */
@@ -27,7 +27,7 @@ export async function getAppBaseUrl(companyId?: string): Promise<string | null> 
   // O Coolify injeta o endereço público do app (COOLIFY_URL, às vezes uma lista separada por vírgula).
   const fromCoolify = (process.env.COOLIFY_URL ?? "").split(",").map((v) => v.trim()).find((v) => /^https?:\/\//.test(v));
   if (fromCoolify) return fromCoolify.replace(/\/+$/, "");
-  // O link de divulgação que a própria esmalteria cadastrou já diz qual é o endereço público do sistema.
+  // O link de divulgação que a própria manicure cadastrou já diz qual é o endereço público do sistema.
   if (companyId) {
     const setting = await prisma.systemSetting.findUnique({ where: { companyId_key: { companyId, key: "wa_booking_link" } }, select: { value: true } });
     try {

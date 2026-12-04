@@ -206,7 +206,7 @@ export async function sendTestAutomationAction(input: z.input<typeof testSchema>
     const company = await prisma.company.findUnique({ where: { id: user.companyId }, select: { name: true } });
     const filled = renderTemplate(data.template, {
       ...sampleVars(data.kind),
-      esmalteria: company?.name ?? "",
+      manicure: company?.name ?? "",
       link_agendamento: await bookingLinkVar(user.companyId),
     });
     const message = await withBookingFooter(user.companyId, filled, data.template);
@@ -224,7 +224,7 @@ const settingsSchema = z.object({
     .string()
     .trim()
     .max(300, "Link muito longo.")
-    .refine((value) => value === "" || /^https?:\/\/[^\s]+$/i.test(value), "O link precisa começar com https:// (ex: https://seusite.com/agendar/sua-esmalteria)."),
+    .refine((value) => value === "" || /^https?:\/\/[^\s]+$/i.test(value), "O link precisa começar com https:// (ex: https://seusite.com/agendar/sua-manicure)."),
   footerEnabled: z.boolean(),
   footerText: z.string().trim().min(1, "Escreva o texto do rodapé.").max(300, "Rodapé muito longo."),
 });

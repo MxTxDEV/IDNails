@@ -12,8 +12,8 @@ import { SubmitButton } from "@/components/ui/submit-button";
 const PRESETS = [15, 20, 30, 45, 60];
 
 /**
- * Horários que o cliente vê ao agendar pelo link. O painel da esmalteria não muda (todos os horários, de
- * 15 em 15 minutos); aqui a esmalteria escolhe de quanto em quanto tempo o cliente pode marcar e a partir
+ * Horários que o cliente vê ao agendar pelo link. O painel da manicure não muda (todos os horários, de
+ * 15 em 15 minutos); aqui a manicure escolhe de quanto em quanto tempo o cliente pode marcar e a partir
  * de que hora essa contagem começa.
  */
 export function CustomerSlotsSection({ current }: { current: CustomerSlotConfig }) {
@@ -34,7 +34,7 @@ export function CustomerSlotsSection({ current }: { current: CustomerSlotConfig 
   return (
     <form action={formAction} className="space-y-5">
       <p className="text-sm text-foreground-muted">
-        Define quais horários o <strong className="font-medium text-foreground">cliente</strong> vê ao agendar pelo seu link. No painel da esmalteria
+        Define quais horários o <strong className="font-medium text-foreground">cliente</strong> vê ao agendar pelo seu link. No painel da manicure
         continuam todos os horários, de 15 em 15 minutos.
       </p>
 

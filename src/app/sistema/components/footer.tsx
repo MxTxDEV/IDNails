@@ -41,7 +41,7 @@ export function Footer() {
         <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-[1.3fr_repeat(4,1fr)] lg:gap-8">
           <div>
             <BrandLogo height={40} />
-            <p className="mt-4 max-w-xs text-sm text-[var(--ic-muted)]">Sistema de gestão para esmalterias. Mais organização, mais controle, mais tempo para crescer.</p>
+            <p className="mt-4 max-w-xs text-sm text-[var(--ic-muted)]">Sistema de gestão para manicures. Mais organização, mais controle, mais tempo para crescer.</p>
           </div>
 
           {COLUMNS.map((col) => (

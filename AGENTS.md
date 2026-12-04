@@ -1,6 +1,6 @@
 # IDNails
 
-Sistema de gestão de esmalteria (Next.js + Prisma + PostgreSQL). Veja o README para
+Sistema de gestão de manicure (Next.js + Prisma + PostgreSQL). Veja o README para
 detalhes de arquitetura, stack e como rodar localmente.
 
 <!-- BEGIN:nextjs-agent-rules -->

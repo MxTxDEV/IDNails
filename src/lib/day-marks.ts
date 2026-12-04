@@ -15,8 +15,8 @@ export const MARK_LABEL: Record<MarkKind, string> = {
 };
 
 export const MARK_HINT: Record<MarkKind, string> = {
-  HOLIDAY: "A esmalteria não abre. Ninguém consegue agendar nesse dia.",
-  DAY_OFF: "Folga da esmalteria toda ou de um profissional específico.",
+  HOLIDAY: "A manicure não abre. Ninguém consegue agendar nesse dia.",
+  DAY_OFF: "Folga da manicure toda ou de um profissional específico.",
   OUT_OF_HOURS: "Dia ou horário fora do expediente (evento, manutenção, reunião…).",
 };
 
@@ -93,7 +93,7 @@ export function validateMarkWindow(startTime: string | null | undefined, endTime
 
 /**
  * Qual marca (feriado / folga / fora de expediente) atinge UM agendamento — é ela que pinta só a linha/bloco dele.
- * Vale a marca da esmalteria toda ou do profissional dele; marca com horário só conta se o atendimento encosta nessa janela.
+ * Vale a marca da manicure toda ou do profissional dele; marca com horário só conta se o atendimento encosta nessa janela.
  * Se mais de uma atinge, manda: feriado > folga > fora de expediente.
  */
 export function markKindForAppointment(

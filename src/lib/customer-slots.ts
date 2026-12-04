@@ -1,9 +1,9 @@
 /**
  * Grade de horários que o CLIENTE vê ao agendar pelo link — parte PURA (sem banco), testável.
  *
- * O painel da esmalteria continua oferecendo todos os horários de 15 em 15 minutos. Já o cliente vê só
+ * O painel da manicure continua oferecendo todos os horários de 15 em 15 minutos. Já o cliente vê só
  * uma sequência: "a cada N minutos" (padrão 45), contada a partir de uma hora de início escolhida pela
- * esmalteria — ou, se não escolheu, a partir do início do expediente de cada profissional naquele dia.
+ * manicure — ou, se não escolheu, a partir do início do expediente de cada profissional naquele dia.
  */
 
 export const CUSTOMER_SLOT_STEP_DEFAULT = 45;

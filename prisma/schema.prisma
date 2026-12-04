@@ -167,10 +167,10 @@ enum SaleItemType {
 }
 
 // ---------------------------------------------------------------------------
-// Tenant (empresa / esmalteria)
+// Tenant (empresa / manicure)
 // ---------------------------------------------------------------------------
 
-/// Uma esmalteria cliente da plataforma (tenant). Todo dado operacional
+/// Uma manicure cliente da plataforma (tenant). Todo dado operacional
 /// (clientes, profissionais, agenda, financeiro...) pertence a exatamente uma
 /// Company e nunca é compartilhado entre empresas.
 model Company {
@@ -330,7 +330,7 @@ model CustomerOtp {
 // ---------------------------------------------------------------------------
 
 /// Um cliente pertence a exatamente uma empresa. A mesma pessoa (mesmo
-/// WhatsApp) pode ser cliente de várias esmalterias diferentes — cada uma tem
+/// WhatsApp) pode ser cliente de várias manicures diferentes — cada uma tem
 /// seu próprio registro Customer — por isso o WhatsApp é único apenas dentro
 /// da empresa, não globalmente.
 model Customer {
@@ -746,7 +746,7 @@ model RecurringAppointment {
   frequencyUnit RecurringFrequencyUnit @map("frequency_unit")
   intervalValue Int                    @map("interval_value")
 
-  // true = a esmalteria escolheu as datas uma a uma (não segue um intervalo): frequencyUnit/intervalValue
+  // true = a manicure escolheu as datas uma a uma (não segue um intervalo): frequencyUnit/intervalValue
   // ficam só por compatibilidade e a tela mostra "Datas escolhidas".
   manualDates Boolean @default(false) @map("manual_dates")
 
@@ -903,7 +903,7 @@ model WhatsappAutomationLog {
   @@map("whatsapp_automation_logs")
 }
 
-/// Dia marcado na agenda: feriado, folga ou fora de expediente. Vale para a esmalteria toda (professionalId nulo)
+/// Dia marcado na agenda: feriado, folga ou fora de expediente. Vale para a manicure toda (professionalId nulo)
 /// ou para um profissional. O dia inteiro fica fechado — ou, em "fora de expediente", só a janela
 /// startTime–endTime. O motor de disponibilidade (availability.ts) e o calendário respeitam essas marcas.
 model CalendarDayMark {
@@ -912,7 +912,7 @@ model CalendarDayMark {
   date            DateTime @db.Date
   /// HOLIDAY | DAY_OFF | OUT_OF_HOURS
   kind            String
-  /// null = toda a esmalteria.
+  /// null = toda a manicure.
   professionalId  String?  @map("professional_id")
   title           String?
   /// "HH:MM" — só em OUT_OF_HOURS com janela (sem isso fecha o dia inteiro).

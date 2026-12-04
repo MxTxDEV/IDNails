@@ -5,9 +5,9 @@ import { phoneVariants } from "@/lib/utils";
 
 /**
  * Vínculo de cadastros do mesmo cliente. O mesmo celular aparece escrito de jeitos diferentes (com e sem o 9
- * depois do DDD) e a esmalteria pode ter cadastrado o cliente de um jeito enquanto ele entra no app de outro:
+ * depois do DDD) e a manicure pode ter cadastrado o cliente de um jeito enquanto ele entra no app de outro:
  * viravam dois cadastros, e o app do cliente (que mostra "Meus horários" e as recorrências) abria o cadastro
- * vazio, sem os horários que a esmalteria marcou. Aqui o número é comparado pelas duas formas e os cadastros
+ * vazio, sem os horários que a manicure marcou. Aqui o número é comparado pelas duas formas e os cadastros
  * repetidos são unidos num só.
  */
 
