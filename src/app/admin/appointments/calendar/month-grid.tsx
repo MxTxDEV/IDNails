@@ -120,7 +120,7 @@ export function MonthGrid({
                           title={markReason(m) + (m.professionalName ? ` (só ${m.professionalName})` : "")}
                         >
                           {markReason(m)}
-                          {m.professionalName ? ` · ${m.professionalName}` : ""}
+                          {m.isPrivate ? " · só você" : m.professionalName ? ` · ${m.professionalName}` : ""}
                         </p>
                       ))}
                       {!closed && breakInfo?.[day.toISOString().slice(0, 10)] && (

@@ -166,8 +166,8 @@ export default async function AppointmentsPage({
   }
 
   const canMarkDays = user.role === "ADMIN";
-  // Lembrete é de toda a equipe; o profissional só enxerga o que é da manicure toda e os dele.
-  const markViewer = { role: user.role, professionalId: user.professionalId ?? null };
+  // Compromisso: privado só para quem criou; o profissional só enxerga o que é da equipe toda e os dele.
+  const markViewer = { id: user.id, role: user.role, professionalId: user.professionalId ?? null };
   const [fetchedAppointments, professionals, mobileDayAppointments, miniCounts, rangeMarks, miniMarks, upcomingMarks] = await Promise.all([
     isCalendar
       ? listAppointmentsInRange(user.companyId, { from, to, professionalId, status, customerQuery: sp.q })
@@ -483,7 +483,7 @@ export default async function AppointmentsPage({
                   className={`rounded-xl border px-3 py-1.5 text-sm font-medium ${MARK_COLOR[m.kind as MarkKind]?.chip ?? ""}`}
                 >
                   {markReason(m)}
-                  {m.professionalName ? ` · só ${m.professionalName}` : m.kind === "REMINDER" ? "" : " · toda a manicure"}
+                  {m.isPrivate ? " · só você" : m.professionalName ? ` · só ${m.professionalName}` : m.kind === "REMINDER" ? "" : " · toda a manicure"}
                 </span>
               ))}
             </div>

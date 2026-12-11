@@ -1,12 +1,12 @@
 import { hhmmToMinutes, type Interval } from "@/lib/quick-slots";
 
 /**
- * Dias marcados na agenda (feriado, folga, fora de expediente e lembrete) — parte PURA (sem banco), usada pelo
+ * Dias marcados na agenda (feriado, folga, fora de expediente e compromisso) — parte PURA (sem banco), usada pelo
  * motor de disponibilidade, pelo calendário e pela tela de marcação.
  *
- * LEMBRETE (`REMINDER`) é diferente dos outros: é uma anotação pessoal na agenda (nome do compromisso, dia e,
+ * COMPROMISSO (`REMINDER` no banco; antes se chamava "lembrete") é diferente dos outros: é uma anotação pessoal na agenda (nome do compromisso, dia e,
  * se quiser, o horário). Ele NÃO fecha nada — não bloqueia agendamento, não entra na disponibilidade e não
- * pinta os atendimentos. Vários lembretes podem existir no mesmo dia.
+ * pinta os atendimentos. Vários compromissos podem existir no mesmo dia.
  */
 
 export const MARK_KINDS = ["HOLIDAY", "DAY_OFF", "OUT_OF_HOURS", "REMINDER"] as const;
@@ -16,17 +16,17 @@ export const MARK_LABEL: Record<MarkKind, string> = {
   HOLIDAY: "Feriado",
   DAY_OFF: "Folga",
   OUT_OF_HOURS: "Fora de expediente",
-  REMINDER: "Lembrete",
+  REMINDER: "Compromisso",
 };
 
 export const MARK_HINT: Record<MarkKind, string> = {
   HOLIDAY: "A manicure não abre. Ninguém consegue agendar nesse dia.",
   DAY_OFF: "Folga da manicure toda ou de um profissional específico.",
   OUT_OF_HOURS: "Dia ou horário fora do expediente (evento, manutenção, reunião…).",
-  REMINDER: "Anotação pessoal na agenda (compromisso, recado…). Não bloqueia agendamentos.",
+  REMINDER: "Seu compromisso na agenda (dentista, reunião, fornecedor…), com dia e horário. Não bloqueia agendamentos.",
 };
 
-/** Só lembrete NÃO fecha a agenda; feriado, folga e fora de expediente fecham (o dia todo ou uma janela). */
+/** Só compromisso NÃO fecha a agenda; feriado, folga e fora de expediente fecham (o dia todo ou uma janela). */
 export const isBlockingKind = (kind: string) => kind !== "REMINDER";
 
 /** Cores de cada tipo (mini calendário, calendário e legenda) — as mesmas em todo lugar. */
@@ -76,7 +76,7 @@ export const hasWindow = (mark: Pick<MarkLike, "startTime" | "endTime">) => Bool
 export function markReason(mark: MarkLike): string {
   const label = isMarkKind(mark.kind) ? MARK_LABEL[mark.kind] : "Dia marcado";
   const title = mark.title?.trim();
-  // Lembrete pode ter só a hora ("14:00"); os demais, a janela completa.
+  // Compromisso pode ter só a hora ("14:00"); os demais, a janela completa.
   const window = hasWindow(mark) ? ` (${mark.startTime}–${mark.endTime})` : mark.kind === "REMINDER" && mark.startTime ? ` (${mark.startTime})` : "";
   return `${label}${title ? ` — ${title}` : ""}${window}`;
 }
@@ -99,7 +99,7 @@ export function closuresFor(marks: MarkLike[], professionalId: string): { wholeD
   return { wholeDay, windows };
 }
 
-/** O tipo que "manda" na cor do dia quando há mais de um: feriado > folga > fora de expediente > lembrete. */
+/** O tipo que "manda" na cor do dia quando há mais de um: feriado > folga > fora de expediente > compromisso. */
 export function dominantKind(marks: Pick<MarkLike, "kind">[]): MarkKind | null {
   for (const kind of MARK_KINDS) if (marks.some((m) => m.kind === kind)) return kind;
   return null;
@@ -115,7 +115,7 @@ export function validateMarkWindow(startTime: string | null | undefined, endTime
 }
 
 /**
- * Erro (pt-BR) se o horário do lembrete não faz sentido; null se ok. Diferente do "fora de expediente", aqui o
+ * Erro (pt-BR) se o horário do compromisso não faz sentido; null se ok. Diferente do "fora de expediente", aqui o
  * horário é opcional e pode ser só o início ("14:00"); com fim, ele precisa ser depois do início.
  */
 export function validateReminderTime(startTime: string | null | undefined, endTime: string | null | undefined): string | null {

@@ -12,6 +12,8 @@ export type DayMarkRow = {
   title: string | null;
   startTime: string | null;
   endTime: string | null;
+  /** Compromisso privado: só quem criou enxerga. */
+  isPrivate: boolean;
 };
 
 const toRow = (m: {
@@ -23,6 +25,7 @@ const toRow = (m: {
   title: string | null;
   startTime: string | null;
   endTime: string | null;
+  isPrivate: boolean;
 }): DayMarkRow => ({
   id: m.id,
   date: m.date.toISOString().slice(0, 10),
@@ -32,18 +35,25 @@ const toRow = (m: {
   title: m.title,
   startTime: m.startTime,
   endTime: m.endTime,
+  isPrivate: m.isPrivate,
 });
 
 /**
- * Quem está olhando a agenda. O ADMIN vê tudo; o profissional vê as marcas da manicure e, entre os lembretes,
- * só os da equipe toda e os dele (lembrete é anotação pessoal, não aparece para os outros profissionais).
+ * Quem está olhando a agenda. Compromisso privado só aparece para quem criou (nem o administrador vê o de outro).
+ * Fora isso, o ADMIN vê tudo; o profissional vê as marcas da manicure e, entre os compromissos, só os da equipe
+ * toda e os dele (não aparecem para os outros profissionais).
  */
-export type MarkViewer = { role: string; professionalId: string | null };
+export type MarkViewer = { id: string; role: string; professionalId: string | null };
 
 function visibleTo(viewer?: MarkViewer) {
-  if (!viewer || viewer.role === "ADMIN") return {};
+  if (!viewer) return {};
+  const notPrivate = { OR: [{ isPrivate: false }, { createdByUserId: viewer.id }] };
+  if (viewer.role === "ADMIN") return notPrivate;
   return {
-    OR: [{ kind: { not: "REMINDER" } }, { professionalId: null }, ...(viewer.professionalId ? [{ professionalId: viewer.professionalId }] : [])],
+    AND: [
+      notPrivate,
+      { OR: [{ kind: { not: "REMINDER" } }, { professionalId: null }, ...(viewer.professionalId ? [{ professionalId: viewer.professionalId }] : [])] },
+    ],
   };
 }
 

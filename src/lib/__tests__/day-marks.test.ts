@@ -68,7 +68,7 @@ describe("markKindForAppointment", () => {
     expect(markKindForAppointment([mark({ kind: "DAY_OFF" }), mark({ kind: "HOLIDAY" })], at("b1", 600, 630))).toBe("HOLIDAY");
   });
 
-  describe("lembrete", () => {
+  describe("compromisso", () => {
     it("não fecha a agenda: nem dia inteiro, nem janela", () => {
       const marks = [
         mark({ kind: "REMINDER", title: "Dentista" }),
@@ -90,9 +90,9 @@ describe("markKindForAppointment", () => {
     });
 
     it("markReason mostra o horário, com ou sem fim", () => {
-      expect(markReason(mark({ kind: "REMINDER", title: "Dentista" }))).toBe("Lembrete — Dentista");
-      expect(markReason(mark({ kind: "REMINDER", title: "Dentista", startTime: "14:00" }))).toBe("Lembrete — Dentista (14:00)");
-      expect(markReason(mark({ kind: "REMINDER", title: "Dentista", startTime: "14:00", endTime: "15:30" }))).toBe("Lembrete — Dentista (14:00–15:30)");
+      expect(markReason(mark({ kind: "REMINDER", title: "Dentista" }))).toBe("Compromisso — Dentista");
+      expect(markReason(mark({ kind: "REMINDER", title: "Dentista", startTime: "14:00" }))).toBe("Compromisso — Dentista (14:00)");
+      expect(markReason(mark({ kind: "REMINDER", title: "Dentista", startTime: "14:00", endTime: "15:30" }))).toBe("Compromisso — Dentista (14:00–15:30)");
     });
 
     it("tem a menor prioridade de cor do dia", () => {
