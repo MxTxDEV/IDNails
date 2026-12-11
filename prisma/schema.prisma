@@ -918,6 +918,13 @@ model CalendarDayMark {
   /// "HH:MM" — em OUT_OF_HOURS com janela (sem isso fecha o dia inteiro) ou no horário de um lembrete (endTime opcional).
   startTime       String?  @map("start_time")
   endTime         String?  @map("end_time")
+  /// Só em REMINDER (compromisso): WEEKLY | MONTHLY = repete a partir de `date` (regra única; as datas são
+  /// calculadas na hora de mostrar). null = não repete.
+  recurrence      String?
+  /// Última data (inclusive) em que o compromisso repetido ainda vale; null = sem fim.
+  recurrenceEnd   DateTime? @map("recurrence_end") @db.Date
+  /// Datas (YYYY-MM-DD) apagadas só naquele dia, sem encerrar a série.
+  skipDates       String[]  @default([]) @map("skip_dates")
   /// Só em REMINDER (compromisso): true = só quem criou enxerga (nem o administrador vê o de outro).
   isPrivate       Boolean  @default(false) @map("is_private")
   createdByUserId String?  @map("created_by_user_id")

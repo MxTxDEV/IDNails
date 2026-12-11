@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appliesToProfessional, closuresFor, dominantKind, hasWindow, isBlockingKind, markKindForAppointment, markReason, validateMarkWindow, validateReminderTime } from "../day-marks";
+import { appliesToProfessional, closuresFor, dominantKind, hasWindow, isBlockingKind, markKindForAppointment, markReason, nextOccurrence, occurrencesInRange, validateMarkWindow, validateReminderTime } from "../day-marks";
 
 const mark = (over: Partial<Parameters<typeof markReason>[0]> = {}) => ({ kind: "HOLIDAY", professionalId: null, title: null, startTime: null, endTime: null, ...over });
 
@@ -108,6 +108,46 @@ describe("markKindForAppointment", () => {
       expect(validateReminderTime("15:00", "14:00")).toBe("O fim precisa ser depois do início.");
       expect(validateReminderTime(null, "15:00")).toMatch(/início/);
       expect(validateReminderTime("25:00", null)).toBe("Horário inválido.");
+    });
+  });
+
+  describe("recorrência do compromisso", () => {
+    const rule = (over = {}) => ({ date: "2026-12-14", recurrence: "WEEKLY", recurrenceEnd: null, skipDates: [] as string[], ...over });
+
+    it("markReason marca o que se repete com ↻", () => {
+      expect(markReason(mark({ kind: "REMINDER", title: "Aula", startTime: "09:00", recurrence: "WEEKLY" }))).toBe("Compromisso — Aula (09:00) ↻");
+      expect(markReason(mark({ kind: "REMINDER", title: "Aula", recurrence: null }))).toBe("Compromisso — Aula");
+    });
+
+    it("sem repetição vale só a própria data", () => {
+      expect(occurrencesInRange(rule({ recurrence: null }), "2026-12-01", "2027-01-01")).toEqual(["2026-12-14"]);
+      expect(occurrencesInRange(rule({ recurrence: null }), "2026-12-15", "2027-01-01")).toEqual([]);
+    });
+
+    it("toda semana: a cada 7 dias a partir da data, nunca antes dela", () => {
+      expect(occurrencesInRange(rule(), "2026-12-01", "2027-01-05")).toEqual(["2026-12-14", "2026-12-21", "2026-12-28", "2027-01-04"]);
+      expect(occurrencesInRange(rule(), "2026-12-22", "2026-12-29")).toEqual(["2026-12-28"]);
+      expect(occurrencesInRange(rule(), "2026-12-01", "2026-12-14")).toEqual([]);
+    });
+
+    it("todo mês: mesmo dia; mês curto usa o último dia e volta ao dia certo depois", () => {
+      const monthly = rule({ date: "2026-01-31", recurrence: "MONTHLY" });
+      expect(occurrencesInRange(monthly, "2026-01-01", "2026-06-01")).toEqual(["2026-01-31", "2026-02-28", "2026-03-31", "2026-04-30", "2026-05-31"]);
+      expect(occurrencesInRange(rule({ recurrence: "MONTHLY" }), "2026-12-01", "2027-03-01")).toEqual(["2026-12-14", "2027-01-14", "2027-02-14"]);
+      expect(occurrencesInRange(rule({ recurrence: "MONTHLY" }), "2027-01-15", "2027-02-14")).toEqual([]);
+    });
+
+    it("respeita a data final (inclusive) e os dias apagados", () => {
+      expect(occurrencesInRange(rule({ recurrenceEnd: "2026-12-21" }), "2026-12-01", "2027-03-01")).toEqual(["2026-12-14", "2026-12-21"]);
+      expect(occurrencesInRange(rule({ skipDates: ["2026-12-21"] }), "2026-12-01", "2027-01-01")).toEqual(["2026-12-14", "2026-12-28"]);
+    });
+
+    it("nextOccurrence: a próxima a partir de hoje, ou null se acabou", () => {
+      expect(nextOccurrence(rule(), "2026-12-15")).toBe("2026-12-21");
+      expect(nextOccurrence(rule(), "2026-12-14")).toBe("2026-12-14");
+      expect(nextOccurrence(rule({ skipDates: ["2026-12-21"] }), "2026-12-15")).toBe("2026-12-28");
+      expect(nextOccurrence(rule({ recurrenceEnd: "2026-12-20" }), "2026-12-15")).toBeNull();
+      expect(nextOccurrence(rule({ recurrence: "MONTHLY" }), "2027-02-15")).toBe("2027-03-14");
     });
   });
 });

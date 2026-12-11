@@ -2,10 +2,10 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, CalendarOff, Trash2 } from "lucide-react";
+import { Bell, CalendarOff, Repeat, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { createDayMarksAction, deleteDayMarkAction, previewDayMarksAction } from "@/actions/day-marks";
-import { MARK_COLOR, MARK_HINT, MARK_KINDS, MARK_LABEL, markReason, type MarkKind } from "@/lib/day-marks";
+import { MARK_COLOR, MARK_HINT, MARK_KINDS, MARK_LABEL, RECURRENCES, RECURRENCE_LABEL, isRecurrence, markReason, type MarkKind, type Recurrence } from "@/lib/day-marks";
 import type { DayMarkRow } from "@/lib/data/day-marks";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -91,6 +91,11 @@ function DayMarkModal({
   const [reminderTime, setReminderTime] = useState(false);
   const [reminderStart, setReminderStart] = useState("09:00");
   const [reminderEnd, setReminderEnd] = useState("");
+  // Compromisso que se repete: "" = não repete.
+  const [recurrence, setRecurrence] = useState<Recurrence | "">("");
+  const [recurrenceUntil, setRecurrenceUntil] = useState("");
+  // Linha da lista que está perguntando "só este dia ou todos?" antes de apagar.
+  const [askingId, setAskingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<{ appointments: number; examples: string[] } | null>(null);
 
@@ -103,9 +108,11 @@ function DayMarkModal({
   const input = {
     kind,
     startDate,
-    endDate,
+    endDate: isReminder && recurrence ? "" : endDate,
     professionalId: canPickProfessional && !onlyMe ? professionalId : "",
     onlyMe,
+    recurrence: isReminder ? recurrence : "",
+    recurrenceUntil: isReminder && recurrence ? recurrenceUntil : "",
     title,
     startTime: kind === "OUT_OF_HOURS" && partial ? startTime : isReminder && reminderTime ? reminderStart : "",
     endTime: kind === "OUT_OF_HOURS" && partial ? endTime : isReminder && reminderTime ? reminderEnd : "",
@@ -139,9 +146,10 @@ function DayMarkModal({
     });
   }
 
-  function remove(id: string) {
+  function remove(id: string, occurrenceDate?: string) {
+    setAskingId(null);
     startTransition(async () => {
-      const result = await deleteDayMarkAction(id);
+      const result = await deleteDayMarkAction(id, occurrenceDate);
       if (result.ok) {
         toast.success("Removido da agenda.");
         router.refresh();
@@ -191,10 +199,12 @@ function DayMarkModal({
             <Label htmlFor="mark-start">{endDate ? "De" : "Dia"}</Label>
             <Input id="mark-start" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="mark-end">Até (opcional)</Label>
-            <Input id="mark-end" type="date" value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} />
-          </div>
+          {!(isReminder && recurrence) && (
+            <div className="space-y-1.5">
+              <Label htmlFor="mark-end">Até (opcional)</Label>
+              <Input id="mark-end" type="date" value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} />
+            </div>
+          )}
         </div>
 
         {canPickProfessional && (
@@ -223,6 +233,33 @@ function DayMarkModal({
                 <Input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className="w-32" aria-label="Início" />
                 <span className="text-sm text-foreground-muted">até</span>
                 <Input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className="w-32" aria-label="Fim" />
+              </div>
+            )}
+          </div>
+        )}
+
+        {isReminder && (
+          <div className="space-y-1.5">
+            <Label htmlFor="mark-recurrence" className="flex items-center gap-1.5">
+              <Repeat className="h-3.5 w-3.5" /> Repetir
+            </Label>
+            <Select id="mark-recurrence" value={recurrence} onChange={(e) => setRecurrence(isRecurrence(e.target.value) ? e.target.value : "")}>
+              <option value="">Não repete</option>
+              {RECURRENCES.map((r) => (
+                <option key={r} value={r}>
+                  {RECURRENCE_LABEL[r]}
+                </option>
+              ))}
+            </Select>
+            {recurrence && (
+              <div className="space-y-1.5 pt-1">
+                <p className="text-xs text-foreground-muted">
+                  {recurrence === "WEEKLY"
+                    ? "Repete no mesmo dia da semana, a partir do dia escolhido."
+                    : "Repete no mesmo dia do mês, a partir do dia escolhido (mês sem esse dia usa o último dia)."}
+                </p>
+                <Label htmlFor="mark-until">Repetir até (opcional — em branco = sem fim)</Label>
+                <Input id="mark-until" type="date" value={recurrenceUntil} min={startDate} onChange={(e) => setRecurrenceUntil(e.target.value)} className="max-w-48" />
               </div>
             )}
           </div>
@@ -283,27 +320,50 @@ function DayMarkModal({
           {upcoming.length === 0 && <p className="text-sm text-foreground-muted">Nada marcado daqui pra frente.</p>}
           <ul className="space-y-1.5">
             {upcoming.map((m) => (
-              <li key={m.id} className="flex items-center justify-between gap-2 rounded-lg bg-[var(--surface-subtle)] px-3 py-2 text-sm">
-                <span className="min-w-0">
-                  <span className="font-medium text-foreground">{brDate(m.date)}</span>{" "}
-                  <span className={cn("text-xs", (MARK_COLOR[m.kind as MarkKind] ?? MARK_COLOR.HOLIDAY).text)}>{markReason(m)}</span>
-                  {m.isPrivate ? (
-                    <span className="text-xs text-foreground-muted"> · só você (privado)</span>
-                  ) : (
-                    m.professionalName && <span className="text-xs text-foreground-muted"> · só {m.professionalName}</span>
+              <li key={`${m.id}-${m.date}`} className="rounded-lg bg-[var(--surface-subtle)] px-3 py-2 text-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="min-w-0">
+                    <span className="font-medium text-foreground">{brDate(m.date)}</span>{" "}
+                    <span className={cn("text-xs", (MARK_COLOR[m.kind as MarkKind] ?? MARK_COLOR.HOLIDAY).text)}>{markReason(m)}</span>
+                    {isRecurrence(m.recurrence) && (
+                      <span className="inline-flex items-center gap-1 text-xs text-foreground-muted">
+                        {" "}
+                        · <Repeat className="h-3 w-3" /> {RECURRENCE_LABEL[m.recurrence].toLowerCase()}
+                        {m.recurrenceEnd ? ` até ${brDate(m.recurrenceEnd)}` : ""}
+                      </span>
+                    )}
+                    {m.isPrivate ? (
+                      <span className="text-xs text-foreground-muted"> · só você (privado)</span>
+                    ) : (
+                      m.professionalName && <span className="text-xs text-foreground-muted"> · só {m.professionalName}</span>
+                    )}
+                  </span>
+                  {(isAdmin || (m.kind === "REMINDER" && m.professionalId !== null && m.professionalId === ownProfessionalId)) && (
+                    <button
+                      type="button"
+                      onClick={() => (isRecurrence(m.recurrence) ? setAskingId(askingId === m.id ? null : m.id) : remove(m.id))}
+                      disabled={pending}
+                      aria-label={`Remover marcação de ${brDate(m.date)}`}
+                      title="Remover"
+                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-danger hover:bg-danger/10 disabled:opacity-50"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
                   )}
-                </span>
-                {(isAdmin || (m.kind === "REMINDER" && m.professionalId !== null && m.professionalId === ownProfessionalId)) && (
-                  <button
-                    type="button"
-                    onClick={() => remove(m.id)}
-                    disabled={pending}
-                    aria-label={`Remover marcação de ${brDate(m.date)}`}
-                    title="Remover"
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-danger hover:bg-danger/10 disabled:opacity-50"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                </div>
+                {askingId === m.id && (
+                  <div className="mt-2 flex flex-wrap items-center gap-2 border-t pt-2">
+                    <span className="text-xs text-foreground-muted">Apagar:</span>
+                    <Button size="sm" variant="outline" onClick={() => remove(m.id, m.date)} disabled={pending}>
+                      Só {brDate(m.date)}
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => remove(m.id)} disabled={pending} className="text-danger">
+                      Todos (a série inteira)
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => setAskingId(null)} disabled={pending}>
+                      Cancelar
+                    </Button>
+                  </div>
                 )}
               </li>
             ))}

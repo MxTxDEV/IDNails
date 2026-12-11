@@ -8,7 +8,7 @@ import { shopNow } from "@/lib/shop-time";
 import { logAudit } from "@/lib/audit";
 import { appointmentClientName } from "@/lib/appointment-client";
 import { hhmmToMinutes } from "@/lib/quick-slots";
-import { MARK_KINDS, MARK_LABEL, validateMarkWindow, validateReminderTime } from "@/lib/day-marks";
+import { MARK_KINDS, MARK_LABEL, RECURRENCES, RECURRENCE_LABEL, isRecurrence, validateMarkWindow, validateReminderTime } from "@/lib/day-marks";
 import { formatDate, formatTime } from "@/lib/utils";
 import { actionError, actionSuccess, type ActionResult } from "@/lib/action-helpers";
 
@@ -29,6 +29,10 @@ const markSchema = z.object({
   /** Vazio = toda a manicure. */
   professionalId: z.string().optional().or(z.literal("")),
   title: z.string().trim().max(60, "Título muito longo (máx. 60).").optional().or(z.literal("")),
+  /** Só compromisso: repete toda semana ou todo mês a partir de `startDate` (vazio = não repete). */
+  recurrence: z.enum(RECURRENCES).optional().or(z.literal("")),
+  /** Última data (inclusive) da repetição; vazio = sem fim. */
+  recurrenceUntil: dateString.optional().or(z.literal("")),
   /** Só compromisso do administrador: true = privado (só ele enxerga). */
   onlyMe: z.boolean().optional(),
   startTime: z.string().optional().or(z.literal("")),
@@ -74,8 +78,14 @@ async function parse(input: DayMarkInput, user: CompanyUser) {
   if (windowProblem) throw new Error(windowProblem);
 
   const today = new Date(Date.UTC(shopNow().getUTCFullYear(), shopNow().getUTCMonth(), shopNow().getUTCDate()));
-  const dates = expandDates(data.startDate, data.endDate || undefined);
-  if (dates[dates.length - 1] < today) throw new Error("Esse período já passou.");
+  // Compromisso que se repete é uma regra só, que parte do dia de início: o intervalo "até" não se aplica.
+  const recurrence = isReminder && isRecurrence(data.recurrence) ? data.recurrence : null;
+  const dates = expandDates(data.startDate, recurrence ? undefined : data.endDate || undefined);
+  const recurrenceEnd = recurrence && data.recurrenceUntil ? new Date(`${data.recurrenceUntil}T00:00:00.000Z`) : null;
+  if (recurrenceEnd && recurrenceEnd < dates[0]) throw new Error("O fim da repetição precisa ser depois do dia de início.");
+  // Série que ainda vale (sem fim, ou com fim de hoje em diante) pode começar no passado; o resto não.
+  const lastDate = recurrence ? (recurrenceEnd ?? today) : dates[dates.length - 1];
+  if (lastDate < today) throw new Error("Esse período já passou.");
 
   // Profissional só cria compromisso para si mesmo, seja qual for o valor enviado pela tela.
   let requestedProfessionalId = data.professionalId || "";
@@ -99,6 +109,8 @@ async function parse(input: DayMarkInput, user: CompanyUser) {
       kind: data.kind,
       dates,
       isPrivate,
+      recurrence,
+      recurrenceEnd,
       professionalId: isPrivate ? null : professionalId,
       professionalName: !isPrivate && professionalId ? professionalName : null,
       title: data.title || null,
@@ -110,6 +122,8 @@ async function parse(input: DayMarkInput, user: CompanyUser) {
     kind: data.kind,
     dates,
     isPrivate: false,
+    recurrence: null,
+    recurrenceEnd: null,
     professionalId,
     professionalName: professionalId ? professionalName : null,
     title: data.title || null,
@@ -182,6 +196,8 @@ export async function createDayMarksAction(input: DayMarkInput): Promise<ActionR
           kind: parsed.kind,
           professionalId: parsed.professionalId,
           isPrivate: parsed.isPrivate,
+          recurrence: parsed.recurrence,
+          recurrenceEnd: parsed.recurrenceEnd,
           title: parsed.title,
           startTime: parsed.startTime,
           endTime: parsed.endTime,
@@ -203,6 +219,7 @@ export async function createDayMarksAction(input: DayMarkInput): Promise<ActionR
         to: parsed.dates[parsed.dates.length - 1].toISOString().slice(0, 10),
         professionalId: parsed.professionalId,
         isPrivate: parsed.isPrivate,
+        recurrence: parsed.recurrence ? RECURRENCE_LABEL[parsed.recurrence] : null,
         title: parsed.title,
         window: parsed.startTime ? `${parsed.startTime}–${parsed.endTime}` : null,
       },
@@ -214,8 +231,12 @@ export async function createDayMarksAction(input: DayMarkInput): Promise<ActionR
   }
 }
 
-/** Remove uma marcação (o dia volta ao expediente normal). Profissional só apaga os próprios compromissos; o privado é só de quem criou. */
-export async function deleteDayMarkAction(id: string): Promise<ActionResult> {
+/**
+ * Remove uma marcação (o dia volta ao expediente normal). Profissional só apaga os próprios compromissos; o
+ * privado é só de quem criou. Em compromisso que se repete, `occurrenceDate` apaga só aquele dia (a série
+ * continua); sem ela, a série inteira some.
+ */
+export async function deleteDayMarkAction(id: string, occurrenceDate?: string): Promise<ActionResult> {
   try {
     const user = await requireAdminContext();
     const mark = await prisma.calendarDayMark.findFirst({ where: { id, companyId: user.companyId } });
@@ -223,6 +244,23 @@ export async function deleteDayMarkAction(id: string): Promise<ActionResult> {
     if (user.role !== "ADMIN") {
       const own = mark.kind === "REMINDER" && (mark.professionalId ? mark.professionalId === user.professionalId : mark.createdByUserId === user.id);
       if (!own) return actionError(new Error("Você só pode apagar os seus próprios compromissos."));
+    }
+    if (occurrenceDate && mark.recurrence) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(occurrenceDate)) return actionError(new Error("Data inválida."));
+      // Sem duplicar: apagar o mesmo dia duas vezes não muda nada.
+      if (!mark.skipDates.includes(occurrenceDate)) {
+        await prisma.calendarDayMark.update({ where: { id }, data: { skipDates: [...mark.skipDates, occurrenceDate] } });
+      }
+      await logAudit({
+        companyId: user.companyId,
+        userId: user.id,
+        action: "calendar_day_unmarked",
+        entityType: "calendar_day_mark",
+        entityId: id,
+        metadata: { kind: mark.kind, occurrence: occurrenceDate, professionalId: mark.professionalId },
+      });
+      revalidate();
+      return actionSuccess();
     }
     await prisma.calendarDayMark.delete({ where: { id } });
     await logAudit({

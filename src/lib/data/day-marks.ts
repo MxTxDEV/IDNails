@@ -1,8 +1,10 @@
 import { shopNow } from "@/lib/shop-time";
 import "server-only";
 import { prisma } from "@/lib/prisma";
+import { nextOccurrence, occurrencesInRange, type RecurrenceRule } from "@/lib/day-marks";
 
 export type DayMarkRow = {
+  /** Id da marcação. Numa série que se repete, é o mesmo em todas as datas (`date` diz qual ocorrência é). */
   id: string;
   /** YYYY-MM-DD */
   date: string;
@@ -14,9 +16,13 @@ export type DayMarkRow = {
   endTime: string | null;
   /** Compromisso privado: só quem criou enxerga. */
   isPrivate: boolean;
+  /** WEEKLY | MONTHLY quando o compromisso se repete; null caso contrário. */
+  recurrence: string | null;
+  /** YYYY-MM-DD — última data da repetição; null = sem fim. */
+  recurrenceEnd: string | null;
 };
 
-const toRow = (m: {
+type MarkRecord = {
   id: string;
   date: Date;
   kind: string;
@@ -26,9 +32,16 @@ const toRow = (m: {
   startTime: string | null;
   endTime: string | null;
   isPrivate: boolean;
-}): DayMarkRow => ({
+  recurrence: string | null;
+  recurrenceEnd: Date | null;
+  skipDates: string[];
+};
+
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+
+const toRow = (m: MarkRecord, date = iso(m.date)): DayMarkRow => ({
   id: m.id,
-  date: m.date.toISOString().slice(0, 10),
+  date,
   kind: m.kind,
   professionalId: m.professionalId,
   professionalName: m.professional?.name ?? null,
@@ -36,6 +49,15 @@ const toRow = (m: {
   startTime: m.startTime,
   endTime: m.endTime,
   isPrivate: m.isPrivate,
+  recurrence: m.recurrence,
+  recurrenceEnd: m.recurrenceEnd ? iso(m.recurrenceEnd) : null,
+});
+
+const ruleOf = (m: MarkRecord): RecurrenceRule => ({
+  date: iso(m.date),
+  recurrence: m.recurrence,
+  recurrenceEnd: m.recurrenceEnd ? iso(m.recurrenceEnd) : null,
+  skipDates: m.skipDates,
 });
 
 /**
@@ -57,25 +79,66 @@ function visibleTo(viewer?: MarkViewer) {
   };
 }
 
-/** Marcas no intervalo [from, to) (datas), já serializáveis pra ir pra tela. */
+const order = (a: DayMarkRow, b: DayMarkRow) =>
+  a.date.localeCompare(b.date) || (a.startTime ?? "").localeCompare(b.startTime ?? "") || a.kind.localeCompare(b.kind);
+
+/**
+ * Marcas no intervalo [from, to) (datas), já serializáveis pra ir pra tela. Compromisso que se repete vira uma
+ * linha por data em que cai dentro do intervalo (as datas são calculadas, não ficam gravadas).
+ */
 export async function listDayMarksInRange(companyId: string, from: Date, to: Date, viewer?: MarkViewer): Promise<DayMarkRow[]> {
+  const fromIso = iso(from);
+  const toIso = iso(to);
   const marks = await prisma.calendarDayMark.findMany({
-    where: { companyId, date: { gte: from, lt: to }, ...visibleTo(viewer) },
+    where: {
+      AND: [
+        { companyId },
+        visibleTo(viewer),
+        {
+          OR: [
+            { recurrence: null, date: { gte: from, lt: to } },
+            { recurrence: { not: null }, date: { lt: to }, OR: [{ recurrenceEnd: null }, { recurrenceEnd: { gte: from } }] },
+          ],
+        },
+      ],
+    },
     include: { professional: { select: { name: true } } },
-    orderBy: [{ date: "asc" }, { startTime: "asc" }, { kind: "asc" }],
   });
-  return marks.map(toRow);
+  const rows: DayMarkRow[] = [];
+  for (const m of marks) {
+    for (const date of occurrencesInRange(ruleOf(m), fromIso, toIso)) rows.push(toRow(m, date));
+  }
+  return rows.sort(order);
 }
 
-/** Próximas marcas (de hoje em diante) pra lista da tela de marcação. */
+/**
+ * Próximas marcas (de hoje em diante) pra lista da tela de marcação. Compromisso que se repete aparece uma vez,
+ * na próxima data em que cai.
+ */
 export async function listUpcomingDayMarks(companyId: string, limit = 60, viewer?: MarkViewer): Promise<DayMarkRow[]> {
   const now = shopNow();
   const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const todayIso = iso(today);
   const marks = await prisma.calendarDayMark.findMany({
-    where: { companyId, date: { gte: today }, ...visibleTo(viewer) },
+    where: {
+      AND: [
+        { companyId },
+        visibleTo(viewer),
+        { OR: [{ recurrence: null, date: { gte: today } }, { recurrence: { not: null }, OR: [{ recurrenceEnd: null }, { recurrenceEnd: { gte: today } }] }] },
+      ],
+    },
     include: { professional: { select: { name: true } } },
     orderBy: [{ date: "asc" }, { startTime: "asc" }, { kind: "asc" }],
-    take: limit,
+    take: limit * 4,
   });
-  return marks.map(toRow);
+  const rows: DayMarkRow[] = [];
+  for (const m of marks) {
+    if (!m.recurrence) {
+      rows.push(toRow(m));
+      continue;
+    }
+    const next = nextOccurrence(ruleOf(m), todayIso);
+    if (next) rows.push(toRow(m, next));
+  }
+  return rows.sort(order).slice(0, limit);
 }

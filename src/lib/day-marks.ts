@@ -59,12 +59,85 @@ export const MARK_COLOR: Record<MarkKind, { dot: string; cell: string; chip: str
   },
 };
 
+/**
+ * Repetição do compromisso: toda semana (a cada 7 dias, no mesmo dia da semana) ou todo mês (no mesmo dia do
+ * mês; em mês sem esse dia, como 31 em abril, vale o último dia do mês). Não há linha por ocorrência: a regra
+ * fica numa marca só e as datas são calculadas na hora de mostrar (ver `occurrencesInRange`).
+ */
+export const RECURRENCES = ["WEEKLY", "MONTHLY"] as const;
+export type Recurrence = (typeof RECURRENCES)[number];
+export const RECURRENCE_LABEL: Record<Recurrence, string> = { WEEKLY: "Toda semana", MONTHLY: "Todo mês" };
+export const isRecurrence = (value: string | null | undefined): value is Recurrence => !!value && (RECURRENCES as readonly string[]).includes(value);
+
+export type RecurrenceRule = {
+  /** YYYY-MM-DD — data em que começa; a repetição conta a partir dela. */
+  date: string;
+  recurrence: string | null;
+  /** YYYY-MM-DD — última data em que ainda vale (inclusive); null = sem fim. */
+  recurrenceEnd: string | null;
+  /** Datas YYYY-MM-DD apagadas só daquele dia. */
+  skipDates: string[];
+};
+
+const DAY_MS = 86_400_000;
+const toMs = (iso: string) => Date.parse(`${iso}T00:00:00.000Z`);
+const toIso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+/** Datas (YYYY-MM-DD) em que a regra cai dentro de [from, to) — `to` exclusivo. Sem repetição: só a própria data. */
+export function occurrencesInRange(rule: RecurrenceRule, from: string, to: string): string[] {
+  const start = toMs(rule.date);
+  const lo = Math.max(toMs(from), start);
+  const hi = Math.min(toMs(to), rule.recurrenceEnd ? toMs(rule.recurrenceEnd) + DAY_MS : Infinity);
+  if (hi <= lo) return [];
+  const skip = new Set(rule.skipDates);
+  const out: string[] = [];
+
+  if (!isRecurrence(rule.recurrence)) {
+    return start >= toMs(from) && start < toMs(to) && !skip.has(rule.date) ? [rule.date] : [];
+  }
+  if (rule.recurrence === "WEEKLY") {
+    const first = start + Math.ceil((lo - start) / (7 * DAY_MS)) * 7 * DAY_MS;
+    for (let t = first; t < hi; t += 7 * DAY_MS) if (!skip.has(toIso(t))) out.push(toIso(t));
+    return out;
+  }
+  // MONTHLY: mesmo dia do mês; mês curto usa o último dia.
+  const anchorDay = new Date(start).getUTCDate();
+  const cursor = new Date(lo);
+  let year = cursor.getUTCFullYear();
+  let month = cursor.getUTCMonth();
+  for (let guard = 0; guard < 600; guard++) {
+    const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+    const t = Date.UTC(year, month, Math.min(anchorDay, lastDay));
+    if (t >= hi) break;
+    if (t >= lo && !skip.has(toIso(t))) out.push(toIso(t));
+    month += 1;
+    if (month > 11) {
+      month = 0;
+      year += 1;
+    }
+  }
+  return out;
+}
+
+/** Próxima data (a partir de `fromIso`, inclusive) em que a regra cai; null se já acabou. */
+export function nextOccurrence(rule: RecurrenceRule, fromIso: string): string | null {
+  // Procura em janelas crescentes (um mês, depois um ano, depois 10 anos) — a regra repete no máximo uma vez por semana.
+  for (const days of [62, 400, 3700]) {
+    const found = occurrencesInRange(rule, fromIso, toIso(toMs(fromIso) + days * DAY_MS));
+    if (found.length > 0) return found[0];
+    if (rule.recurrenceEnd && rule.recurrenceEnd < fromIso) return null;
+  }
+  return null;
+}
+
 export type MarkLike = {
   kind: string;
   professionalId: string | null;
   title: string | null;
   startTime: string | null;
   endTime: string | null;
+  /** Compromisso que se repete (WEEKLY | MONTHLY): o texto ganha o sinal ↻. */
+  recurrence?: string | null;
 };
 
 export const isMarkKind = (value: string): value is MarkKind => (MARK_KINDS as readonly string[]).includes(value);
@@ -78,7 +151,7 @@ export function markReason(mark: MarkLike): string {
   const title = mark.title?.trim();
   // Compromisso pode ter só a hora ("14:00"); os demais, a janela completa.
   const window = hasWindow(mark) ? ` (${mark.startTime}–${mark.endTime})` : mark.kind === "REMINDER" && mark.startTime ? ` (${mark.startTime})` : "";
-  return `${label}${title ? ` — ${title}` : ""}${window}`;
+  return `${label}${title ? ` — ${title}` : ""}${window}${isRecurrence(mark.recurrence) ? " ↻" : ""}`;
 }
 
 export const appliesToProfessional = (mark: Pick<MarkLike, "professionalId">, professionalId: string) => mark.professionalId === null || mark.professionalId === professionalId;
