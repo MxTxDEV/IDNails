@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appliesToProfessional, closuresFor, dominantKind, hasWindow, markKindForAppointment, markReason, validateMarkWindow } from "../day-marks";
+import { appliesToProfessional, closuresFor, dominantKind, hasWindow, isBlockingKind, markKindForAppointment, markReason, validateMarkWindow, validateReminderTime } from "../day-marks";
 
 const mark = (over: Partial<Parameters<typeof markReason>[0]> = {}) => ({ kind: "HOLIDAY", professionalId: null, title: null, startTime: null, endTime: null, ...over });
 
@@ -66,5 +66,48 @@ describe("markKindForAppointment", () => {
   });
   it("feriado vence folga e fora de expediente", () => {
     expect(markKindForAppointment([mark({ kind: "DAY_OFF" }), mark({ kind: "HOLIDAY" })], at("b1", 600, 630))).toBe("HOLIDAY");
+  });
+
+  describe("lembrete", () => {
+    it("não fecha a agenda: nem dia inteiro, nem janela", () => {
+      const marks = [
+        mark({ kind: "REMINDER", title: "Dentista" }),
+        mark({ kind: "REMINDER", title: "Ligar pro fornecedor", startTime: "14:00", endTime: "15:00" }),
+      ];
+      expect(isBlockingKind("REMINDER")).toBe(false);
+      expect(isBlockingKind("HOLIDAY")).toBe(true);
+      expect(closuresFor(marks, "b1")).toEqual({ wholeDay: null, windows: [] });
+    });
+
+    it("convive com um fechamento real sem atrapalhar", () => {
+      const marks = [mark({ kind: "REMINDER", title: "Dentista" }), mark({ kind: "DAY_OFF", professionalId: "b1", title: "Folga" })];
+      expect(closuresFor(marks, "b1").wholeDay).toBe("Folga — Folga");
+    });
+
+    it("não pinta o agendamento", () => {
+      const reminder = mark({ kind: "REMINDER", title: "Dentista", startTime: "10:00", endTime: "11:00" });
+      expect(markKindForAppointment([reminder], { professionalId: "b1", startMin: 600, endMin: 660 })).toBeNull();
+    });
+
+    it("markReason mostra o horário, com ou sem fim", () => {
+      expect(markReason(mark({ kind: "REMINDER", title: "Dentista" }))).toBe("Lembrete — Dentista");
+      expect(markReason(mark({ kind: "REMINDER", title: "Dentista", startTime: "14:00" }))).toBe("Lembrete — Dentista (14:00)");
+      expect(markReason(mark({ kind: "REMINDER", title: "Dentista", startTime: "14:00", endTime: "15:30" }))).toBe("Lembrete — Dentista (14:00–15:30)");
+    });
+
+    it("tem a menor prioridade de cor do dia", () => {
+      expect(dominantKind([{ kind: "REMINDER" }])).toBe("REMINDER");
+      expect(dominantKind([{ kind: "REMINDER" }, { kind: "OUT_OF_HOURS" }])).toBe("OUT_OF_HOURS");
+    });
+
+    it("validateReminderTime: horário opcional, só início ou início e fim", () => {
+      expect(validateReminderTime(null, null)).toBeNull();
+      expect(validateReminderTime("14:00", null)).toBeNull();
+      expect(validateReminderTime("14:00", "")).toBeNull();
+      expect(validateReminderTime("14:00", "15:00")).toBeNull();
+      expect(validateReminderTime("15:00", "14:00")).toBe("O fim precisa ser depois do início.");
+      expect(validateReminderTime(null, "15:00")).toMatch(/início/);
+      expect(validateReminderTime("25:00", null)).toBe("Horário inválido.");
+    });
   });
 });

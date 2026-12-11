@@ -166,6 +166,8 @@ export default async function AppointmentsPage({
   }
 
   const canMarkDays = user.role === "ADMIN";
+  // Lembrete é de toda a equipe; o profissional só enxerga o que é da manicure toda e os dele.
+  const markViewer = { role: user.role, professionalId: user.professionalId ?? null };
   const [fetchedAppointments, professionals, mobileDayAppointments, miniCounts, rangeMarks, miniMarks, upcomingMarks] = await Promise.all([
     isCalendar
       ? listAppointmentsInRange(user.companyId, { from, to, professionalId, status, customerQuery: sp.q })
@@ -178,9 +180,9 @@ export default async function AppointmentsPage({
       ? getAppointmentDayCounts(user.companyId, { from: miniGridStart, to: addDays(miniGridStart, 42), professionalId })
       : Promise.resolve({}),
     // Feriado / folga / fora de expediente: do período exibido, do mini calendário e (pra tela de marcar) os próximos.
-    isCalendar ? listDayMarksInRange(user.companyId, from, to) : Promise.resolve([] as DayMarkRow[]),
-    isCalendar ? listDayMarksInRange(user.companyId, miniGridStart, addDays(miniGridStart, 42)) : Promise.resolve([] as DayMarkRow[]),
-    canMarkDays ? listUpcomingDayMarks(user.companyId) : Promise.resolve([] as DayMarkRow[]),
+    isCalendar ? listDayMarksInRange(user.companyId, from, to, markViewer) : Promise.resolve([] as DayMarkRow[]),
+    isCalendar ? listDayMarksInRange(user.companyId, miniGridStart, addDays(miniGridStart, 42), markViewer) : Promise.resolve([] as DayMarkRow[]),
+    listUpcomingDayMarks(user.companyId, 60, markViewer),
   ]);
   // Lista: mostra no máximo LIST_LIMIT linhas (a busca trouxe uma a mais só para saber que existem outras).
   const listTruncated = !isCalendar && fetchedAppointments.length > LIST_LIMIT;
@@ -194,7 +196,7 @@ export default async function AppointmentsPage({
   let rowMarks = rangeMarks;
   if (!isCalendar && appointments.length > 0) {
     const times = appointments.map((a) => a.appointmentDate.getTime());
-    rowMarks = await listDayMarksInRange(user.companyId, new Date(Math.min(...times)), new Date(Math.max(...times) + 86_400_000));
+    rowMarks = await listDayMarksInRange(user.companyId, new Date(Math.min(...times)), new Date(Math.max(...times) + 86_400_000), markViewer);
   }
   const rowMarksByDay = groupMarks(rowMarks);
   /** Feriado/folga/fora de expediente que atinge ESTE agendamento (pinta só a linha/bloco dele). */
@@ -417,13 +419,13 @@ export default async function AppointmentsPage({
               <List className="h-3.5 w-3.5" /> Lista
             </Link>
           </div>
-          {canMarkDays && (
-            <DayMarkButton
-              defaultDate={toISODate(isCalendar && calendarView === "day" ? mobileDay : anchor)}
-              professionals={professionals.map((b) => ({ id: b.id, name: b.name }))}
-              upcoming={upcomingMarks}
-            />
-          )}
+          <DayMarkButton
+            defaultDate={toISODate(isCalendar && calendarView === "day" ? mobileDay : anchor)}
+            professionals={professionals.map((b) => ({ id: b.id, name: b.name }))}
+            upcoming={upcomingMarks}
+            isAdmin={canMarkDays}
+            ownProfessionalId={user.professionalId ?? null}
+          />
           <Link href="/admin/appointments/new">
             <Button>
               <Plus className="h-4 w-4" /> Novo agendamento
@@ -477,11 +479,11 @@ export default async function AppointmentsPage({
             <div className="flex flex-wrap gap-2" aria-label="Marcações do dia">
               {rangeMarksByDay[toISODate(from)].map((m) => (
                 <span
-                  key={`${m.kind}-${m.professionalId ?? "all"}`}
+                  key={m.id}
                   className={`rounded-xl border px-3 py-1.5 text-sm font-medium ${MARK_COLOR[m.kind as MarkKind]?.chip ?? ""}`}
                 >
                   {markReason(m)}
-                  {m.professionalName ? ` · só ${m.professionalName}` : " · toda a manicure"}
+                  {m.professionalName ? ` · só ${m.professionalName}` : m.kind === "REMINDER" ? "" : " · toda a manicure"}
                 </span>
               ))}
             </div>

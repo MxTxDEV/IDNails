@@ -1,24 +1,33 @@
 import { hhmmToMinutes, type Interval } from "@/lib/quick-slots";
 
 /**
- * Dias marcados na agenda (feriado, folga, fora de expediente) — parte PURA (sem banco), usada pelo
+ * Dias marcados na agenda (feriado, folga, fora de expediente e lembrete) — parte PURA (sem banco), usada pelo
  * motor de disponibilidade, pelo calendário e pela tela de marcação.
+ *
+ * LEMBRETE (`REMINDER`) é diferente dos outros: é uma anotação pessoal na agenda (nome do compromisso, dia e,
+ * se quiser, o horário). Ele NÃO fecha nada — não bloqueia agendamento, não entra na disponibilidade e não
+ * pinta os atendimentos. Vários lembretes podem existir no mesmo dia.
  */
 
-export const MARK_KINDS = ["HOLIDAY", "DAY_OFF", "OUT_OF_HOURS"] as const;
+export const MARK_KINDS = ["HOLIDAY", "DAY_OFF", "OUT_OF_HOURS", "REMINDER"] as const;
 export type MarkKind = (typeof MARK_KINDS)[number];
 
 export const MARK_LABEL: Record<MarkKind, string> = {
   HOLIDAY: "Feriado",
   DAY_OFF: "Folga",
   OUT_OF_HOURS: "Fora de expediente",
+  REMINDER: "Lembrete",
 };
 
 export const MARK_HINT: Record<MarkKind, string> = {
   HOLIDAY: "A manicure não abre. Ninguém consegue agendar nesse dia.",
   DAY_OFF: "Folga da manicure toda ou de um profissional específico.",
   OUT_OF_HOURS: "Dia ou horário fora do expediente (evento, manutenção, reunião…).",
+  REMINDER: "Anotação pessoal na agenda (compromisso, recado…). Não bloqueia agendamentos.",
 };
+
+/** Só lembrete NÃO fecha a agenda; feriado, folga e fora de expediente fecham (o dia todo ou uma janela). */
+export const isBlockingKind = (kind: string) => kind !== "REMINDER";
 
 /** Cores de cada tipo (mini calendário, calendário e legenda) — as mesmas em todo lugar. */
 export const MARK_COLOR: Record<MarkKind, { dot: string; cell: string; chip: string; text: string; ring: string; top: string; fill: string; band: string; block: string; row: string }> = {
@@ -36,6 +45,18 @@ export const MARK_COLOR: Record<MarkKind, { dot: string; cell: string; chip: str
     block: "border-l-violet-500 bg-violet-500/30 hover:bg-violet-500/40",
     row: "bg-violet-500/[0.16] hover:bg-violet-500/[0.22] shadow-[inset_4px_0_0_0_var(--color-violet-500)]",
   },
+  REMINDER: {
+    dot: "bg-amber-500",
+    cell: "bg-amber-500/25 ring-1 ring-amber-500/50",
+    chip: "border-amber-500/50 bg-amber-500/15 text-amber-700",
+    text: "text-amber-700",
+    ring: "ring-amber-500",
+    top: "border-t-[3px] border-t-amber-500",
+    fill: "bg-amber-500/[0.18]",
+    band: "bg-amber-500/[0.28] border-y border-amber-500/60",
+    block: "border-l-amber-500 bg-amber-500/30 hover:bg-amber-500/40",
+    row: "bg-amber-500/[0.16] hover:bg-amber-500/[0.22] shadow-[inset_4px_0_0_0_var(--color-amber-500)]",
+  },
 };
 
 export type MarkLike = {
@@ -48,14 +69,15 @@ export type MarkLike = {
 
 export const isMarkKind = (value: string): value is MarkKind => (MARK_KINDS as readonly string[]).includes(value);
 
-/** Tem janela de horário (só "fora de expediente" pode ter); sem janela = dia inteiro. */
+/** Tem janela de horário (só "fora de expediente" fecha uma janela); sem janela = dia inteiro. */
 export const hasWindow = (mark: Pick<MarkLike, "startTime" | "endTime">) => Boolean(mark.startTime && mark.endTime);
 
 /** Texto curto: "Feriado — Finados", "Folga", "Fora de expediente — Manutenção (14:00–18:00)". */
 export function markReason(mark: MarkLike): string {
   const label = isMarkKind(mark.kind) ? MARK_LABEL[mark.kind] : "Dia marcado";
   const title = mark.title?.trim();
-  const window = hasWindow(mark) ? ` (${mark.startTime}–${mark.endTime})` : "";
+  // Lembrete pode ter só a hora ("14:00"); os demais, a janela completa.
+  const window = hasWindow(mark) ? ` (${mark.startTime}–${mark.endTime})` : mark.kind === "REMINDER" && mark.startTime ? ` (${mark.startTime})` : "";
   return `${label}${title ? ` — ${title}` : ""}${window}`;
 }
 
@@ -66,6 +88,7 @@ export function closuresFor(marks: MarkLike[], professionalId: string): { wholeD
   let wholeDay: string | null = null;
   const windows: (Interval & { reason: string; kind: string })[] = [];
   for (const mark of marks) {
+    if (!isBlockingKind(mark.kind)) continue;
     if (!appliesToProfessional(mark, professionalId)) continue;
     if (hasWindow(mark)) {
       windows.push({ start: hhmmToMinutes(mark.startTime as string), end: hhmmToMinutes(mark.endTime as string), reason: markReason(mark), kind: mark.kind });
@@ -76,7 +99,7 @@ export function closuresFor(marks: MarkLike[], professionalId: string): { wholeD
   return { wholeDay, windows };
 }
 
-/** O tipo que "manda" na cor do dia quando há mais de um: feriado > folga > fora de expediente. */
+/** O tipo que "manda" na cor do dia quando há mais de um: feriado > folga > fora de expediente > lembrete. */
 export function dominantKind(marks: Pick<MarkLike, "kind">[]): MarkKind | null {
   for (const kind of MARK_KINDS) if (marks.some((m) => m.kind === kind)) return kind;
   return null;
@@ -92,6 +115,20 @@ export function validateMarkWindow(startTime: string | null | undefined, endTime
 }
 
 /**
+ * Erro (pt-BR) se o horário do lembrete não faz sentido; null se ok. Diferente do "fora de expediente", aqui o
+ * horário é opcional e pode ser só o início ("14:00"); com fim, ele precisa ser depois do início.
+ */
+export function validateReminderTime(startTime: string | null | undefined, endTime: string | null | undefined): string | null {
+  if (!startTime && !endTime) return null;
+  if (!startTime) return "Informe o horário de início (ou deixe em branco para o dia todo).";
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime)) return "Horário inválido.";
+  if (!endTime) return null;
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(endTime)) return "Horário inválido.";
+  if (hhmmToMinutes(endTime) <= hhmmToMinutes(startTime)) return "O fim precisa ser depois do início.";
+  return null;
+}
+
+/**
  * Qual marca (feriado / folga / fora de expediente) atinge UM agendamento — é ela que pinta só a linha/bloco dele.
  * Vale a marca da manicure toda ou do profissional dele; marca com horário só conta se o atendimento encosta nessa janela.
  * Se mais de uma atinge, manda: feriado > folga > fora de expediente.
@@ -102,6 +139,7 @@ export function markKindForAppointment(
 ): MarkKind | null {
   if (!marks?.length) return null;
   const hit = marks.filter((m) => {
+    if (!isBlockingKind(m.kind)) return false;
     if (!appliesToProfessional(m, appt.professionalId)) return false;
     if (!hasWindow(m)) return true;
     const start = hhmmToMinutes(m.startTime as string);

@@ -126,7 +126,7 @@ export function TimeGrid({
                 </p>
                 {(dayMarks[day.toISOString().slice(0, 10)] ?? []).map((m) => (
                   <p
-                    key={`${m.kind}-${m.professionalId ?? "all"}`}
+                    key={m.id}
                     title={markReason(m) + (m.professionalName ? ` (só ${m.professionalName})` : "")}
                     className={cn("mx-auto mt-1 max-w-full truncate rounded-md border px-1 py-0.5 text-[10px] font-medium", MARK_COLOR[m.kind as MarkKind]?.chip)}
                   >

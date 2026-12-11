@@ -3,16 +3,19 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { requireAdminOnly } from "@/lib/require-admin";
+import { requireAdminContext, type CompanyUser } from "@/lib/require-admin";
 import { shopNow } from "@/lib/shop-time";
 import { logAudit } from "@/lib/audit";
 import { appointmentClientName } from "@/lib/appointment-client";
 import { hhmmToMinutes } from "@/lib/quick-slots";
-import { MARK_KINDS, MARK_LABEL, validateMarkWindow } from "@/lib/day-marks";
+import { MARK_KINDS, MARK_LABEL, validateMarkWindow, validateReminderTime } from "@/lib/day-marks";
 import { formatDate, formatTime } from "@/lib/utils";
 import { actionError, actionSuccess, type ActionResult } from "@/lib/action-helpers";
 
-/** Marcar dias na agenda (feriado, folga, fora de expediente). Só ADMIN. */
+/**
+ * Marcar dias na agenda: feriado, folga e fora de expediente (só ADMIN) e LEMBRETE — anotação pessoal que não
+ * bloqueia nada e que o profissional também pode criar (sempre para si mesmo) e apagar.
+ */
 
 const MAX_DAYS = 62;
 const dateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida.");
@@ -48,24 +51,56 @@ function expandDates(startDate: string, endDate?: string): Date[] {
   return Array.from({ length: days }, (_, i) => new Date(start.getTime() + i * 86_400_000));
 }
 
-async function parse(input: DayMarkInput, companyId: string) {
+/** Quem pode criar o quê: só o ADMIN fecha a agenda; lembrete é de qualquer um da equipe. */
+function assertCanMark(user: CompanyUser, kind: (typeof MARK_KINDS)[number]) {
+  if (kind !== "REMINDER" && user.role !== "ADMIN") throw new Error("Só o administrador pode marcar feriado, folga ou fora de expediente.");
+}
+
+async function parse(input: DayMarkInput, user: CompanyUser) {
+  const companyId = user.companyId;
   const data = markSchema.parse(input);
-  const windowProblem = data.kind === "OUT_OF_HOURS" ? validateMarkWindow(data.startTime || null, data.endTime || null) : null;
+  assertCanMark(user, data.kind);
+  const isReminder = data.kind === "REMINDER";
+  if (isReminder && !data.title) throw new Error("Dê um nome ao lembrete (o compromisso).");
+  const windowProblem =
+    data.kind === "OUT_OF_HOURS"
+      ? validateMarkWindow(data.startTime || null, data.endTime || null)
+      : isReminder
+        ? validateReminderTime(data.startTime || null, data.endTime || null)
+        : null;
   if (windowProblem) throw new Error(windowProblem);
 
   const today = new Date(Date.UTC(shopNow().getUTCFullYear(), shopNow().getUTCMonth(), shopNow().getUTCDate()));
   const dates = expandDates(data.startDate, data.endDate || undefined);
   if (dates[dates.length - 1] < today) throw new Error("Esse período já passou.");
 
+  // Profissional só cria lembrete para si mesmo, seja qual for o valor enviado pela tela.
+  let requestedProfessionalId = data.professionalId || "";
+  if (user.role !== "ADMIN") {
+    if (!user.professionalId) throw new Error("Seu usuário não está ligado a um profissional.");
+    requestedProfessionalId = user.professionalId;
+  }
   let professionalName: string | null = null;
-  if (data.professionalId) {
-    const professional = await prisma.professional.findFirst({ where: { id: data.professionalId, companyId }, select: { name: true } });
+  if (requestedProfessionalId) {
+    const professional = await prisma.professional.findFirst({ where: { id: requestedProfessionalId, companyId }, select: { name: true } });
     if (!professional) throw new Error("Profissional não encontrado.");
     professionalName = professional.name;
   }
   // Feriado vale para a manicure toda; só folga e fora de expediente podem ser de um profissional.
-  const professionalId = data.kind === "HOLIDAY" ? null : data.professionalId || null;
+  const professionalId = data.kind === "HOLIDAY" ? null : requestedProfessionalId || null;
   const hasWindow = data.kind === "OUT_OF_HOURS" && !!data.startTime && !!data.endTime;
+  // Lembrete: horário opcional; o fim só vale se houver início.
+  if (isReminder) {
+    return {
+      kind: data.kind,
+      dates,
+      professionalId,
+      professionalName: professionalId ? professionalName : null,
+      title: data.title || null,
+      startTime: data.startTime || null,
+      endTime: data.startTime && data.endTime ? data.endTime : null,
+    };
+  }
   return {
     kind: data.kind,
     dates,
@@ -105,9 +140,10 @@ async function affectedAppointments(
 /** Antes de gravar: quantos agendamentos já marcados caem nesses dias (a tela pede confirmação). */
 export async function previewDayMarksAction(input: DayMarkInput): Promise<ActionResult<{ days: number; appointments: number; examples: string[] }>> {
   try {
-    const user = await requireAdminOnly();
-    const parsed = await parse(input, user.companyId);
-    const affected = await affectedAppointments(user.companyId, parsed);
+    const user = await requireAdminContext();
+    const parsed = await parse(input, user);
+    // Lembrete não fecha nada: não há agendamento "afetado".
+    const affected = parsed.kind === "REMINDER" ? [] : await affectedAppointments(user.companyId, parsed);
     return actionSuccess({
       days: parsed.dates.length,
       appointments: affected.length,
@@ -118,16 +154,21 @@ export async function previewDayMarksAction(input: DayMarkInput): Promise<Action
   }
 }
 
-/** Marca os dias. Se já havia a mesma marcação (mesmo tipo, dia e escopo), ela é substituída. */
+/**
+ * Marca os dias. Se já havia a mesma marcação (mesmo tipo, dia e escopo), ela é substituída — exceto lembrete,
+ * em que pode haver vários no mesmo dia (cada um é um compromisso).
+ */
 export async function createDayMarksAction(input: DayMarkInput): Promise<ActionResult<{ days: number }>> {
   try {
-    const user = await requireAdminOnly();
-    const parsed = await parse(input, user.companyId);
+    const user = await requireAdminContext();
+    const parsed = await parse(input, user);
 
     await prisma.$transaction(async (tx) => {
-      await tx.calendarDayMark.deleteMany({
-        where: { companyId: user.companyId, kind: parsed.kind, professionalId: parsed.professionalId, date: { in: parsed.dates } },
-      });
+      if (parsed.kind !== "REMINDER") {
+        await tx.calendarDayMark.deleteMany({
+          where: { companyId: user.companyId, kind: parsed.kind, professionalId: parsed.professionalId, date: { in: parsed.dates } },
+        });
+      }
       await tx.calendarDayMark.createMany({
         data: parsed.dates.map((date) => ({
           companyId: user.companyId,
@@ -165,12 +206,16 @@ export async function createDayMarksAction(input: DayMarkInput): Promise<ActionR
   }
 }
 
-/** Remove uma marcação (o dia volta ao expediente normal). */
+/** Remove uma marcação (o dia volta ao expediente normal). Profissional só apaga os próprios lembretes. */
 export async function deleteDayMarkAction(id: string): Promise<ActionResult> {
   try {
-    const user = await requireAdminOnly();
+    const user = await requireAdminContext();
     const mark = await prisma.calendarDayMark.findFirst({ where: { id, companyId: user.companyId } });
     if (!mark) return actionError(new Error("Marcação não encontrada."));
+    if (user.role !== "ADMIN") {
+      const own = mark.kind === "REMINDER" && (mark.professionalId ? mark.professionalId === user.professionalId : mark.createdByUserId === user.id);
+      if (!own) return actionError(new Error("Você só pode apagar os seus próprios lembretes."));
+    }
     await prisma.calendarDayMark.delete({ where: { id } });
     await logAudit({
       companyId: user.companyId,

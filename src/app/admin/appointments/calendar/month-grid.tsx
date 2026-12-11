@@ -115,7 +115,7 @@ export function MonthGrid({
                     <div className="space-y-1">
                       {dayMarks.map((m) => (
                         <p
-                          key={`${m.kind}-${m.professionalId ?? "all"}`}
+                          key={m.id}
                           className={cn("truncate rounded-md border px-1.5 py-0.5 text-[10px] font-medium", MARK_COLOR[m.kind as MarkKind]?.chip)}
                           title={markReason(m) + (m.professionalName ? ` (só ${m.professionalName})` : "")}
                         >

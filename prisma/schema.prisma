@@ -903,19 +903,19 @@ model WhatsappAutomationLog {
   @@map("whatsapp_automation_logs")
 }
 
-/// Dia marcado na agenda: feriado, folga ou fora de expediente. Vale para a manicure toda (professionalId nulo)
+/// Dia marcado na agenda: feriado, folga, fora de expediente ou lembrete. Vale para a manicure toda (professionalId nulo)
 /// ou para um profissional. O dia inteiro fica fechado — ou, em "fora de expediente", só a janela
 /// startTime–endTime. O motor de disponibilidade (availability.ts) e o calendário respeitam essas marcas.
 model CalendarDayMark {
   id              String   @id @default(cuid())
   companyId       String   @map("company_id")
   date            DateTime @db.Date
-  /// HOLIDAY | DAY_OFF | OUT_OF_HOURS
+  /// HOLIDAY | DAY_OFF | OUT_OF_HOURS | REMINDER (lembrete pessoal: não fecha a agenda)
   kind            String
   /// null = toda a manicure.
   professionalId  String?  @map("professional_id")
   title           String?
-  /// "HH:MM" — só em OUT_OF_HOURS com janela (sem isso fecha o dia inteiro).
+  /// "HH:MM" — em OUT_OF_HOURS com janela (sem isso fecha o dia inteiro) ou no horário de um lembrete (endTime opcional).
   startTime       String?  @map("start_time")
   endTime         String?  @map("end_time")
   createdByUserId String?  @map("created_by_user_id")

@@ -280,7 +280,8 @@ export async function getOccupancyToday(
       _sum: { totalDurationMin: true },
     }),
     // Feriado / folga marcado na agenda para hoje (da manicure toda ou de um profissional): o dia inteiro fechado.
-    prisma.calendarDayMark.findMany({ where: { companyId, date: today, startTime: null } }),
+    // Lembrete não fecha a agenda: só feriado/folga/fora de expediente contam.
+    prisma.calendarDayMark.findMany({ where: { companyId, date: today, startTime: null, kind: { not: "REMINDER" } } }),
   ]);
 
   const workingHourByProfessional = new Map(workingHours.map((w) => [w.professionalId, w]));

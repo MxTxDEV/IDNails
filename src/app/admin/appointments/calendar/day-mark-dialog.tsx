@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarOff, Trash2 } from "lucide-react";
+import { Bell, CalendarOff, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { createDayMarksAction, deleteDayMarkAction, previewDayMarksAction } from "@/actions/day-marks";
 import { MARK_COLOR, MARK_HINT, MARK_KINDS, MARK_LABEL, markReason, type MarkKind } from "@/lib/day-marks";
@@ -19,26 +19,44 @@ const TITLE_PLACEHOLDER: Record<MarkKind, string> = {
   HOLIDAY: "Ex: Finados",
   DAY_OFF: "Ex: Folga da Camila",
   OUT_OF_HOURS: "Ex: Manutenção, evento…",
+  REMINDER: "Ex: Dentista, pagar fornecedor, ligar para a cliente…",
 };
 
-/** Botão "Marcar dia" da agenda: feriado, folga ou fora de expediente — e a lista do que já está marcado. */
+/**
+ * Botão "Marcar dia" da agenda: feriado, folga, fora de expediente (só o administrador) e lembrete (toda a equipe),
+ * mais a lista do que já está marcado. O profissional só vê a opção Lembrete.
+ */
 export function DayMarkButton({
   defaultDate,
   professionals,
   upcoming,
+  isAdmin,
+  ownProfessionalId,
 }: {
   /** Dia em foco na agenda (YYYY-MM-DD) — já vem preenchido. */
   defaultDate: string;
   professionals: { id: string; name: string }[];
   upcoming: DayMarkRow[];
+  isAdmin: boolean;
+  /** Profissional do usuário logado (null para quem não é profissional). */
+  ownProfessionalId: string | null;
 }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="outline" onClick={() => setOpen(true)} title="Marcar feriado, folga ou fora de expediente">
-        <CalendarOff className="h-4 w-4" /> Marcar dia
+      <Button variant="outline" onClick={() => setOpen(true)} title={isAdmin ? "Marcar feriado, folga, fora de expediente ou lembrete" : "Criar um lembrete na agenda"}>
+        {isAdmin ? <CalendarOff className="h-4 w-4" /> : <Bell className="h-4 w-4" />} {isAdmin ? "Marcar dia" : "Lembrete"}
       </Button>
-      {open && <DayMarkModal defaultDate={defaultDate} professionals={professionals} upcoming={upcoming} onClose={() => setOpen(false)} />}
+      {open && (
+        <DayMarkModal
+          defaultDate={defaultDate}
+          professionals={professionals}
+          upcoming={upcoming}
+          isAdmin={isAdmin}
+          ownProfessionalId={ownProfessionalId}
+          onClose={() => setOpen(false)}
+        />
+      )}
     </>
   );
 }
@@ -47,16 +65,20 @@ function DayMarkModal({
   defaultDate,
   professionals,
   upcoming,
+  isAdmin,
+  ownProfessionalId,
   onClose,
 }: {
   defaultDate: string;
   professionals: { id: string; name: string }[];
   upcoming: DayMarkRow[];
+  isAdmin: boolean;
+  ownProfessionalId: string | null;
   onClose: () => void;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [kind, setKind] = useState<MarkKind>("HOLIDAY");
+  const [kind, setKind] = useState<MarkKind>(isAdmin ? "HOLIDAY" : "REMINDER");
   const [startDate, setStartDate] = useState(defaultDate);
   const [endDate, setEndDate] = useState("");
   const [professionalId, setProfessionalId] = useState("");
@@ -64,24 +86,32 @@ function DayMarkModal({
   const [partial, setPartial] = useState(false);
   const [startTime, setStartTime] = useState("12:00");
   const [endTime, setEndTime] = useState("18:00");
+  // Lembrete: horário opcional (só o início, ou início e fim).
+  const [reminderTime, setReminderTime] = useState(false);
+  const [reminderStart, setReminderStart] = useState("09:00");
+  const [reminderEnd, setReminderEnd] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<{ appointments: number; examples: string[] } | null>(null);
 
-  const canPickProfessional = kind !== "HOLIDAY" && professionals.length > 0;
+  const isReminder = kind === "REMINDER";
+  // Profissional só cria lembrete para si (o servidor também força isso); o administrador escolhe para quem.
+  const canPickProfessional = isAdmin && kind !== "HOLIDAY" && professionals.length > 0;
+  const kinds = isAdmin ? MARK_KINDS : (["REMINDER"] as const);
   const input = {
     kind,
     startDate,
     endDate,
     professionalId: canPickProfessional ? professionalId : "",
     title,
-    startTime: kind === "OUT_OF_HOURS" && partial ? startTime : "",
-    endTime: kind === "OUT_OF_HOURS" && partial ? endTime : "",
+    startTime: kind === "OUT_OF_HOURS" && partial ? startTime : isReminder && reminderTime ? reminderStart : "",
+    endTime: kind === "OUT_OF_HOURS" && partial ? endTime : isReminder && reminderTime ? reminderEnd : "",
   };
 
   function save(acknowledged: boolean) {
     setError(null);
     startTransition(async () => {
-      if (!acknowledged) {
+      // Lembrete não fecha a agenda, então não há agendamento para avisar.
+      if (!acknowledged && !isReminder) {
         const preview = await previewDayMarksAction(input);
         if (!preview.ok) return setError(preview.error);
         if ((preview.data?.appointments ?? 0) > 0) {
@@ -91,7 +121,11 @@ function DayMarkModal({
       }
       const result = await createDayMarksAction(input);
       if (result.ok) {
-        toast.success(`${MARK_LABEL[kind]} marcado${(result.data?.days ?? 1) > 1 ? ` em ${result.data?.days} dias` : ""}.`);
+        toast.success(
+          isReminder
+            ? `Lembrete salvo${(result.data?.days ?? 1) > 1 ? ` em ${result.data?.days} dias` : ""}.`
+            : `${MARK_LABEL[kind]} marcado${(result.data?.days ?? 1) > 1 ? ` em ${result.data?.days} dias` : ""}.`
+        );
         router.refresh();
         onClose();
       } else {
@@ -105,17 +139,24 @@ function DayMarkModal({
     startTransition(async () => {
       const result = await deleteDayMarkAction(id);
       if (result.ok) {
-        toast.success("Marcação removida.");
+        toast.success("Removido da agenda.");
         router.refresh();
       } else toast.error(result.error);
     });
   }
 
   return (
-    <Modal title="Marcar dia na agenda" icon={<CalendarOff className="h-5 w-5 text-secondary-light" />} onClose={onClose} busy={pending} className="max-w-xl">
+    <Modal
+      title={isAdmin ? "Marcar dia na agenda" : "Lembretes da agenda"}
+      icon={isAdmin ? <CalendarOff className="h-5 w-5 text-secondary-light" /> : <Bell className="h-5 w-5 text-secondary-light" />} 
+      onClose={onClose}
+      busy={pending}
+      className="max-w-xl"
+    >
       <div className="max-h-[75vh] space-y-4 overflow-y-auto pr-1">
-        <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Tipo de marcação">
-          {MARK_KINDS.map((k) => (
+        {isAdmin && (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Tipo de marcação">
+          {kinds.map((k) => (
             <button
               key={k}
               type="button"
@@ -136,6 +177,7 @@ function DayMarkModal({
             </button>
           ))}
         </div>
+        )}
         <p className="text-xs text-foreground-muted">{MARK_HINT[kind]}</p>
 
         <div className="grid grid-cols-2 gap-3">
@@ -153,7 +195,7 @@ function DayMarkModal({
           <div className="space-y-1.5">
             <Label htmlFor="mark-professional">Vale para</Label>
             <Select id="mark-professional" value={professionalId} onChange={(e) => setProfessionalId(e.target.value)}>
-              <option value="">Toda a manicure</option>
+              <option value="">{isReminder ? "Toda a equipe" : "Toda a manicure"}</option>
               {professionals.map((b) => (
                 <option key={b.id} value={b.id}>
                   Só {b.name}
@@ -179,8 +221,24 @@ function DayMarkModal({
           </div>
         )}
 
+        {isReminder && (
+          <div className="space-y-2">
+            <label className="flex items-center gap-2 text-sm text-foreground">
+              <input type="checkbox" checked={reminderTime} onChange={(e) => setReminderTime(e.target.checked)} className="h-4 w-4" />
+              Definir um horário (em vez do dia todo)
+            </label>
+            {reminderTime && (
+              <div className="flex flex-wrap items-center gap-2">
+                <Input type="time" value={reminderStart} onChange={(e) => setReminderStart(e.target.value)} className="w-32" aria-label="Horário" />
+                <span className="text-sm text-foreground-muted">até (opcional)</span>
+                <Input type="time" value={reminderEnd} onChange={(e) => setReminderEnd(e.target.value)} className="w-32" aria-label="Fim (opcional)" />
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="space-y-1.5">
-          <Label htmlFor="mark-title">Descrição (opcional)</Label>
+          <Label htmlFor="mark-title">{isReminder ? "Nome do lembrete (compromisso)" : "Descrição (opcional)"}</Label>
           <Input id="mark-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={TITLE_PLACEHOLDER[kind]} maxLength={60} />
         </div>
 
@@ -208,13 +266,13 @@ function DayMarkModal({
           <Button variant="outline" onClick={onClose} disabled={pending}>
             Fechar
           </Button>
-          <Button onClick={() => save(Boolean(warning))} disabled={pending || !startDate}>
-            {pending ? "Salvando..." : warning ? "Marcar mesmo assim" : `Marcar ${MARK_LABEL[kind].toLowerCase()}`}
+          <Button onClick={() => save(Boolean(warning))} disabled={pending || !startDate || (isReminder && !title.trim())}>
+            {pending ? "Salvando..." : warning ? "Marcar mesmo assim" : isReminder ? "Salvar lembrete" : `Marcar ${MARK_LABEL[kind].toLowerCase()}`}
           </Button>
         </div>
 
         <div className="space-y-2 border-t pt-4">
-          <p className="text-sm font-medium text-foreground">Dias marcados ({upcoming.length})</p>
+          <p className="text-sm font-medium text-foreground">{isAdmin ? "Dias marcados" : "Seus próximos lembretes"} ({upcoming.length})</p>
           {upcoming.length === 0 && <p className="text-sm text-foreground-muted">Nada marcado daqui pra frente.</p>}
           <ul className="space-y-1.5">
             {upcoming.map((m) => (
@@ -224,16 +282,18 @@ function DayMarkModal({
                   <span className={cn("text-xs", (MARK_COLOR[m.kind as MarkKind] ?? MARK_COLOR.HOLIDAY).text)}>{markReason(m)}</span>
                   {m.professionalName && <span className="text-xs text-foreground-muted"> · só {m.professionalName}</span>}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => remove(m.id)}
-                  disabled={pending}
-                  aria-label={`Remover marcação de ${brDate(m.date)}`}
-                  title="Remover"
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-danger hover:bg-danger/10 disabled:opacity-50"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                {(isAdmin || (m.kind === "REMINDER" && m.professionalId !== null && m.professionalId === ownProfessionalId)) && (
+                  <button
+                    type="button"
+                    onClick={() => remove(m.id)}
+                    disabled={pending}
+                    aria-label={`Remover marcação de ${brDate(m.date)}`}
+                    title="Remover"
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-danger hover:bg-danger/10 disabled:opacity-50"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                )}
               </li>
             ))}
           </ul>
