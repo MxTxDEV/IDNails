@@ -59,12 +59,13 @@ pnpm run dev
 
 Acesse `http://localhost:3000`:
 
-- **Painel administrativo** (`/login`, empresa IDNails): `idnails@nailpro.com` / `nailpro123`
-- **SuperAdmin** (`/login`, plataforma): `italoplaylist@gmail.com` — criado sozinho na subida do
-  servidor; a senha inicial é a combinada com o dono do projeto (troque no primeiro acesso)
-- **Portal do cliente** (`/portal/login`): informe um WhatsApp; em
-  desenvolvimento o código OTP é sempre `123456` (nenhuma mensagem real é
-  enviada — veja a seção WhatsApp abaixo)
+- **Painel administrativo** (`/login`, empresa IDNails): `idnails@nailpro.com`, com a senha
+  aleatória que o `pnpm run db:seed` mostra uma única vez quando cria as contas
+- **SuperAdmin** (`/login`, plataforma): o e-mail de `SUPERADMIN_EMAIL`, criado sozinho na
+  subida do servidor com a senha de `SUPERADMIN_PASSWORD` (ou uma aleatória, mostrada uma
+  vez no log). Troque a senha no primeiro acesso
+- **Portal do cliente** (`/portal/login`): informe um WhatsApp e use o código enviado
+  (veja a seção WhatsApp abaixo)
 
 ## Estrutura
 

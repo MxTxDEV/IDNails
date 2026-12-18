@@ -3,13 +3,17 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { generateSeedPassword } from "@/lib/seed-credentials";
 
-const SUPERADMIN_EMAIL = "italoplaylist@gmail.com";
 /**
- * Hash bcrypt (custo 12) da senha inicial do SUPERADMIN — nunca a senha em texto puro.
- * Troque a senha pelo painel depois do primeiro acesso: a conta só é criada quando
- * não existe, então uma senha alterada nunca é sobrescrita.
+ * O e-mail e a senha inicial do SUPERADMIN vêm só das variáveis de ambiente
+ * SUPERADMIN_EMAIL e SUPERADMIN_PASSWORD — nada fica gravado no código.
+ * Sem SUPERADMIN_PASSWORD, uma senha aleatória é gerada e mostrada uma única
+ * vez no log. A conta só é criada quando não existe, então uma senha trocada
+ * pelo painel nunca é sobrescrita.
  */
-const SUPERADMIN_PASSWORD_HASH = "$2b$12$gkrUEhZRg7gJs0ryaV1cLuR1oTMcvmuwSBiBoUwSrFLtLZMUwf13G";
+function superAdminEmailFromEnv(): string | null {
+  const email = process.env.SUPERADMIN_EMAIL?.trim().toLowerCase();
+  return email ? email : null;
+}
 
 /** True para o erro do Prisma de violação de constraint única (P2002) — usado para tolerar corrida entre requisições concorrentes tentando criar o mesmo registro de seed. */
 function isUniqueConstraintError(error: unknown) {
@@ -22,16 +26,35 @@ function isUniqueConstraintError(error: unknown) {
  * também pelo script `db:seed`. Retorna `created: true` só na chamada que de
  * fato criou a conta; uma conta já existente nunca é alterada.
  */
-export async function ensureSuperAdmin(): Promise<{ email: string; created: boolean }> {
-  const existing = await prisma.user.findUnique({ where: { email: SUPERADMIN_EMAIL } });
-  if (existing) return { email: SUPERADMIN_EMAIL, created: false };
+export async function ensureSuperAdmin(): Promise<{
+  email: string | null;
+  created: boolean;
+  generatedPassword?: string;
+}> {
+  const email = superAdminEmailFromEnv();
+
+  if (!email) {
+    // Sem e-mail configurado não há o que criar. Se ainda não existe nenhum
+    // SUPERADMIN, avisa no log para quem está instalando um ambiente novo.
+    const anySuperAdmin = await prisma.user.findFirst({ where: { role: "SUPERADMIN" }, select: { id: true } });
+    if (!anySuperAdmin) {
+      console.warn("[bootstrap] nenhum Super Admin existe: defina SUPERADMIN_EMAIL (e SUPERADMIN_PASSWORD) e reinicie.");
+    }
+    return { email: null, created: false };
+  }
+
+  const existing = await prisma.user.findUnique({ where: { email } });
+  if (existing) return { email, created: false };
+
+  const generatedPassword = process.env.SUPERADMIN_PASSWORD ? undefined : generateSeedPassword();
+  const passwordHash = await bcrypt.hash(process.env.SUPERADMIN_PASSWORD ?? generatedPassword!, 12);
 
   try {
     await prisma.user.create({
       data: {
         name: "Super Admin",
-        email: SUPERADMIN_EMAIL,
-        passwordHash: SUPERADMIN_PASSWORD_HASH,
+        email,
+        passwordHash,
         role: "SUPERADMIN",
         companyId: null,
       },
@@ -40,10 +63,10 @@ export async function ensureSuperAdmin(): Promise<{ email: string; created: bool
     // Duas execuções concorrentes podem passar no findUnique acima ao mesmo
     // tempo e tentar criar juntas — a segunda esbarra na constraint única de
     // e-mail. Não é um erro real: o registro já existe.
-    if (isUniqueConstraintError(error)) return { email: SUPERADMIN_EMAIL, created: false };
+    if (isUniqueConstraintError(error)) return { email, created: false };
     throw error;
   }
-  return { email: SUPERADMIN_EMAIL, created: true };
+  return { email, created: true, generatedPassword };
 }
 
 /**
@@ -191,7 +214,7 @@ export async function runSeed() {
     admin: admin.email,
     company: company.slug,
     credentials: {
-      superAdmin: superAdmin.created ? { email: superAdmin.email } : null,
+      superAdmin: superAdmin.created ? { email: superAdmin.email, generatedPassword: superAdmin.generatedPassword ?? null } : null,
       companyAccounts: !adminExisted
         ? { password: companyPassword, emails: [companyAdminEmail, "camila@nailpro.com", "juliana@nailpro.com"] }
         : null,
