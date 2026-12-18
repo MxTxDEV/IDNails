@@ -10,8 +10,12 @@ export async function register() {
   // Sem await: o servidor não pode ficar esperando (nem cair) por causa do banco na subida.
   void import("@/lib/seed")
     .then(({ ensureSuperAdmin }) => ensureSuperAdmin())
-    .then(({ email, created }) => {
-      if (created) console.log(`[bootstrap] conta Super Admin criada: ${email}`);
+    .then(({ email, created, generatedPassword }) => {
+      if (!created) return;
+      console.log(`[bootstrap] conta Super Admin criada: ${email}`);
+      if (generatedPassword) {
+        console.log(`[bootstrap] senha inicial gerada (só aparece aqui, troque no primeiro acesso): ${generatedPassword}`);
+      }
     })
     .catch((error) => console.error("[bootstrap] não foi possível garantir a conta Super Admin:", error));
 

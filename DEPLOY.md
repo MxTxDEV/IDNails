@@ -47,8 +47,11 @@ Para outro tamanho: `sudo bash scripts/setup-swap.sh 4`. Confira com `free -h`.
 O build do Coolify passa a usar o swap sozinho, sem mudar nada no Dockerfile.
 
 ## 6. Primeiro acesso e WhatsApp
-Ao subir, o servidor cria sozinho a conta Super Admin (`italoplaylist@gmail.com`) — não há seed a
-rodar. **Troque a senha logo no primeiro acesso** (Super Admins → redefinir senha).
+Antes de subir, defina `SUPERADMIN_EMAIL` (e, se quiser escolher a senha, `SUPERADMIN_PASSWORD`)
+nas variáveis de ambiente do Coolify. Ao subir, o servidor cria sozinho a conta Super Admin com esse
+e-mail — não há seed a rodar. Sem `SUPERADMIN_PASSWORD`, a senha inicial é gerada e aparece uma única
+vez no log do container. **Troque a senha logo no primeiro acesso** (Super Admins → redefinir senha).
+Se a conta já existe, nada muda: as variáveis só servem para criar a primeira.
 
 Para ativar o envio real de WhatsApp, entre como Super Admin em **WhatsApp** (menu da plataforma) e
 informe a URL e a chave de API do seu servidor Evolution API. Depois, cada empresa conecta o próprio

@@ -5,8 +5,11 @@ runSeed()
   .then((result) => {
     if (result.credentials.superAdmin) {
       console.log(`Super Admin criado: ${result.credentials.superAdmin.email}`);
+      if (result.credentials.superAdmin.generatedPassword) {
+        console.log(`Senha inicial do Super Admin: ${result.credentials.superAdmin.generatedPassword}`);
+      }
     } else {
-      console.log("Super Admin já existia — senha não alterada.");
+      console.log("Super Admin não criado (já existia, ou SUPERADMIN_EMAIL não foi definido).");
     }
     if (result.credentials.companyAccounts) {
       console.log(
