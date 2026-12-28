@@ -5,7 +5,7 @@ import { Gabarito } from "next/font/google";
 import { Check, ChevronDown } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
 import { BuyBar } from "@/components/landing/buy-bar";
-import { Phone, ScreenRack } from "@/components/landing/screen-rack";
+import { Phone } from "@/components/landing/screen-rack";
 import { SocialProof } from "@/components/landing/social-proof";
 import { BookingJourney } from "@/components/landing/booking-journey";
 import { CountUp, CurrencyText, LandingMotion } from "@/components/landing/landing-motion";
@@ -29,14 +29,6 @@ export const metadata: Metadata = {
   },
   twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: ["/site/tela-desktop.webp"] },
 };
-
-const DAY = [
-  { time: "8:00", text: "Os lembretes de hoje saem pelo WhatsApp, cada um com o link para a cliente confirmar." },
-  { time: "10:20", text: "Você está no meio de um alongamento. Uma cliente abre o seu link e marca sexta, às 15h." },
-  { time: "12:00", text: "Seu almoço está fechado na agenda. Ninguém marca nele." },
-  { time: "16:30", text: "Terminou o atendimento. Você toca em “Concluir e receber” e escolhe Pix." },
-  { time: "19:00", text: "O total do dia já está somado, separado por profissional." },
-];
 
 const INCLUDED = [
   "Agenda por dia, semana e mês",
@@ -117,29 +109,6 @@ export default function LandingPage() {
         </section>
 
         <BookingJourney />
-
-        <section id="telas" className="bg-white py-14 sm:py-24">
-          <div className={wrap}>
-            <h2 data-reveal className={`${h2} mb-6 md:mb-10`}>Escolha uma cor e veja por dentro</h2>
-            <div data-reveal><ScreenRack /></div>
-          </div>
-        </section>
-
-        <section className={`${wrap} grid gap-8 py-14 sm:py-24 md:grid-cols-[1fr_1.1fr] md:gap-16`}>
-          <div>
-            <h2 data-reveal className={h2}>Uma segunda-feira com o IDNails</h2>
-            <Image data-reveal src="/site/tela-desktop.webp" alt="A mesma agenda aberta no computador, com uma coluna para cada profissional" width={2560} height={1520} sizes="(min-width: 768px) 520px, 100vw" className="mt-8 hidden rounded-2xl border border-[var(--ic-border)] md:block" />
-            <p className="mt-3 hidden text-sm text-[var(--ic-muted)] md:block">No computador, cada profissional tem a própria coluna.</p>
-          </div>
-          <ol>
-            {DAY.map((step) => (
-              <li data-reveal key={step.time} className="grid grid-cols-[4rem_1fr] gap-3 border-t border-[var(--ic-border)] py-4 first:border-t-0 first:pt-0 sm:grid-cols-[5.5rem_1fr] sm:py-6 sm:first:pt-1">
-                <span className="font-display text-xl font-bold tabular-nums text-[var(--ic-red)] sm:text-2xl">{step.time}</span>
-                <p className="text-base leading-relaxed sm:text-lg">{step.text}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
 
         <SocialProof />
 

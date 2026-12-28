@@ -1,30 +1,68 @@
-import Image from "next/image";
+import { CheckCheck, MessageCircle, Bell, CalendarCheck2 } from "lucide-react";
 
 /**
- * PROVAS SOCIAIS — trocar pelos prints reais.
- * As três imagens abaixo são conversas criadas por nós, só para montar a página. Enquanto `real` for false, o
- * site mostra "Conversa ilustrativa" embaixo de cada uma. Para trocar: substitua o arquivo em
- * public/site/provas/ (com autorização da cliente), ajuste o `alt` e mude `real` para true.
+ * Prévia de automações existentes. Não são depoimentos ou mensagens enviadas a clientes.
+ * Para incluir prova social futuramente, use somente conversas reais autorizadas e verificadas.
  */
-const PROOFS = [
-  { image: "/site/provas/prova-1.webp", alt: "Conversa: a cliente conta que mandou o link no grupo e ninguém faltou", real: false },
-  { image: "/site/provas/prova-2.webp", alt: "Conversa: a dona do studio conta que fechou o mês vendo quanto cada profissional fez", real: false },
-  { image: "/site/provas/prova-3.webp", alt: "Conversa: a cliente conta que cadastrou tudo pelo celular e bloqueou a segunda de manhã", real: false },
-];
+const MESSAGES = [
+  {
+    title: "Pedido recebido",
+    subtitle: "Assim que a cliente solicita um horário",
+    icon: MessageCircle,
+    time: "10:20",
+    first: "Olá, Ana! 💅 Recebemos seu pedido na Studio Lua Unhas.",
+    details: ["Esmaltação em Gel", "Terça, 05/01 · 14h15", "Profissional: Camila"],
+    last: "Assim que a manicure confirmar, avisamos você por aqui.",
+  },
+  {
+    title: "Horário confirmado",
+    subtitle: "Quando a manicure confirma o agendamento",
+    icon: CalendarCheck2,
+    time: "10:25",
+    first: "Olá, Ana! Seu horário foi confirmado. 💅",
+    details: ["Esmaltação em Gel", "Terça, 05/01 · 14h15", "Profissional: Camila"],
+    last: "Aguardamos você no salão!",
+  },
+  {
+    title: "Lembrete antes do atendimento",
+    subtitle: "No momento que você configurar",
+    icon: Bell,
+    time: "12:15",
+    first: "Oi, Ana! Passando para lembrar do seu horário de hoje.",
+    details: ["Esmaltação em Gel", "Hoje às 14h15", "Profissional: Camila"],
+    last: "Confirme sua presença pelo link de confirmação. Nos vemos em breve!",
+  },
+] as const;
 
 export function SocialProof() {
   return (
-    <section id="depoimentos" className="py-14 sm:py-24">
-      <h2 data-reveal className="mx-auto max-w-6xl px-5 font-display text-3xl font-bold leading-tight sm:px-8 sm:text-5xl">O que muda no seu dia a dia</h2>
-      <ul className="scroll-row mt-7 flex snap-x snap-mandatory gap-4 max-md:!mx-0 max-md:!px-5 md:mx-auto md:mt-10 md:grid md:max-w-6xl md:grid-cols-3 md:gap-6 md:px-8">
-        {PROOFS.map((p) => (
-          <li data-reveal key={p.image} className="w-[78%] max-w-[320px] snap-center md:w-auto md:max-w-none">
-            <figure>
-              <Image src={p.image} alt={p.alt} width={780} height={940} sizes="(min-width: 768px) 360px, 78vw" className="w-full rounded-2xl border border-[var(--ic-border)]" />
-              {!p.real && <figcaption className="mt-2 text-xs text-[var(--ic-muted)]">Conversa ilustrativa</figcaption>}
-            </figure>
-          </li>
-        ))}
+    <section id="mensagens" className="landing-whatsapp py-14 sm:py-24">
+      <header data-reveal className="mx-auto max-w-6xl px-5 sm:px-8">
+        <span className="booking-eyebrow"><span className="booking-eyebrow-dot" /> WHATSAPP CONECTADO</span>
+        <h2 className="font-display text-3xl font-bold leading-tight sm:text-5xl mt-4">A cliente não fica sem resposta.</h2>
+        <p className="mt-3 max-w-2xl leading-relaxed text-[var(--ic-muted)]">Veja modelos de mensagens do ID Nails para cada momento do agendamento. Você pode editar o texto e programar o envio no WhatsApp conectado.</p>
+      </header>
+      <ul className="mx-auto max-w-6xl px-5 sm:px-8 mt-8 grid gap-5 md:grid-cols-3 md:gap-6">
+        {MESSAGES.map((m) => {
+          const Icon = m.icon;
+          return (
+            <li key={m.title} data-reveal className="landing-message-card">
+              <header>
+                <span className="landing-message-icon"><Icon size={21} strokeWidth={1.7} aria-hidden="true" /></span>
+                <div><h3 className="font-display">{m.title}</h3><small>{m.subtitle}</small></div>
+              </header>
+              <div className="landing-message-preview">
+                <div className="landing-message-top"><MessageCircle size={18} aria-hidden="true" /><span>Studio Lua Unhas</span><small>Prévia</small></div>
+                <div className="landing-message-bubble">
+                  <p>{m.first}</p>
+                  <div className="landing-message-details">{m.details.map(d => <p key={d}>{d}</p>)}</div>
+                  <p>{m.last}</p>
+                  <span className="landing-message-status">{m.time} <CheckCheck size={16} strokeWidth={2} aria-hidden="true" /></span>
+                </div>
+              </div>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
