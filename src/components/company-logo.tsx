@@ -18,6 +18,7 @@ export function CompanyLogo({
   name,
   height = 28,
   wide = false,
+  square = false,
   className,
 }: {
   logoUrl?: string | null;
@@ -25,6 +26,8 @@ export function CompanyLogo({
   height?: number;
   /** true em faixas largas (sidebar, topo): usa a versão horizontal da logo padrão. */
   wide?: boolean;
+  /** true em molduras pequenas e quadradas: sem logo, mostra a inicial em vez do nome cortado. */
+  square?: boolean;
   className?: string;
 }) {
   if (logoUrl) {
@@ -37,6 +40,14 @@ export function CompanyLogo({
         style={{ height }}
         className={cn("w-auto max-w-[180px] object-contain", className)}
       />
+    );
+  }
+
+  if (square) {
+    return (
+      <span role="img" aria-label={name} className="font-bold text-secondary-dark" style={{ fontSize: Math.round(height * 0.75), lineHeight: 1 }}>
+        {name.trim().charAt(0).toUpperCase()}
+      </span>
     );
   }
 

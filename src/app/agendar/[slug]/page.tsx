@@ -73,7 +73,7 @@ export default async function CompanyBookingLandingPage({ params }: Props) {
         {/* Logo 100% dentro da capa (nunca sobra pra fora). */}
         <div className="absolute bottom-4 left-4 sm:bottom-6 sm:left-6">
           <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-4 border-background bg-white p-2 shadow-lg sm:h-24 sm:w-24">
-            <CompanyLogo logoUrl={company.logoUrl} name={company.name} height={56} className="max-w-[76px] text-neutral-900" />
+            <CompanyLogo logoUrl={company.logoUrl} name={company.name} height={56} square className="max-w-[76px] text-neutral-900" />
           </div>
         </div>
       </div>

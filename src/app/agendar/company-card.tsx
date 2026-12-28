@@ -31,7 +31,7 @@ export function CompanyCard({ company }: { company: PublicCompanyCardData }) {
 
         {/* Logo 100% dentro da capa (nunca sobra pra fora dela). */}
         <div className="absolute bottom-3 left-3 flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl border-2 border-background bg-white p-1.5 shadow-lg">
-          <CompanyLogo logoUrl={company.logoUrl} name={company.name} height={36} className="max-w-[48px] text-neutral-900" />
+          <CompanyLogo logoUrl={company.logoUrl} name={company.name} height={36} square className="max-w-[48px] text-neutral-900" />
         </div>
       </div>
 
