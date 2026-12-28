@@ -15,10 +15,10 @@ export const PLATFORM_KEYS = {
   evolutionApiKey: "whatsapp_evolution_api_key",
 } as const;
 
-/** Link do checkout de cada plano vendido no site (ver src/lib/plans.ts). */
-export const CHECKOUT_KEYS = {
-  mensal: "checkout_url_mensal",
-  anual: "checkout_url_anual",
+/** Mercado Pago (vendas do site): as duas ficam cifradas. Ver src/lib/mercado-pago.ts. */
+export const MERCADO_PAGO_KEYS = {
+  accessToken: "mercado_pago_access_token",
+  webhookSecret: "mercado_pago_webhook_secret",
 } as const;
 
 const ENCRYPTED_PREFIX = "enc:v1:";

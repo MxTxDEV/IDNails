@@ -232,6 +232,7 @@ model Company {
   monthlyRecurrenceNotices MonthlyRecurrenceNotice[]
   whatsappAutomations      WhatsappAutomation[]
   calendarDayMarks         CalendarDayMark[]
+  planOrder                PlanOrder?
 
   // Acelera a query da listagem pública (/agendar): status ACTIVE +
   // onlineBookingEnabled true é o filtro de toda visita àquela página.
@@ -1203,6 +1204,44 @@ model AuditLog {
 // ---------------------------------------------------------------------------
 // System settings
 // ---------------------------------------------------------------------------
+
+/// Venda de assinatura feita pelo site (Mercado Pago). A conta (Company + ADMIN) só nasce quando o pagamento é
+/// confirmado; quem comprou escolhe a senha pelo link do pedido. Nunca guarda dado de cartão.
+model PlanOrder {
+  id              String    @id @default(cuid())
+  /// SHA-256 do código do link /checkout/pedido/<código>. Trocar invalida o link anterior.
+  tokenHash       String    @unique @map("token_hash")
+  /// anual | mensal (src/lib/plans.ts)
+  plan            String
+  amountCents     Int       @map("amount_cents")
+  buyerName       String    @map("buyer_name")
+  studioName      String    @map("studio_name")
+  email           String
+  whatsapp        String
+  /// Parâmetros da campanha (utm_source=…), para saber de onde veio a venda.
+  campaign        String?
+  /// PENDING | PAID | CANCELED | REFUNDED
+  status          String    @default("PENDING")
+  /// Assinatura (preapproval) no Mercado Pago — só no mensal.
+  mpSubscriptionId String?  @unique @map("mp_subscription_id")
+  mpPaymentId     String?   @map("mp_payment_id")
+  paidAt          DateTime? @map("paid_at")
+  /// Até quando o que foi pago cobre.
+  paidUntil       DateTime? @map("paid_until")
+  companyId       String?   @unique @map("company_id")
+  /// Quando a pessoa criou a senha: depois disso o link do pedido não dá mais acesso.
+  accessUsedAt    DateTime? @map("access_used_at")
+  /// Motivo de a conta não ter sido criada sozinha (ex.: e-mail já usado), para resolver no SuperAdmin.
+  problem         String?
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  company Company? @relation(fields: [companyId], references: [id], onDelete: SetNull)
+
+  @@index([email, createdAt])
+  @@index([createdAt])
+  @@map("plan_orders")
+}
 
 /// Configurações por empresa (ex: nome do sistema exibido). Chaves de
 /// plataforma (usadas pelo SUPERADMIN) usam companyId nulo.

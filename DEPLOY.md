@@ -61,10 +61,14 @@ Aponte o domínio no Coolify e atualize `APP_URL` para a URL final.
 A página inicial do domínio (`/`) é o site de vendas; `/sistema` redireciona para ela. Clientes continuam em
 `/agendar` e a equipe em `/login`.
 
-- **Links de checkout:** SuperAdmin > Vendas. Cole o link do plano anual e o do mensal. Vale na hora, sem novo
-  deploy. Em branco, o botão abre o WhatsApp de vendas com o plano escolhido. Os parâmetros da campanha
-  (`utm_source` etc.) do link do anúncio seguem até o checkout.
+- **Mercado Pago:** SuperAdmin > Vendas. Cole o Access Token de produção, cadastre no Mercado Pago o endereço de
+  webhook que a tela mostra (eventos "Pagamentos" e "Planos e assinaturas") e cole a assinatura secreta. Sem o
+  token, os botões abrem o WhatsApp de vendas.
+- **Como cobra:** anual é pagamento único de R$ 358,80 (Pix ou cartão, até 12x); mensal é assinatura de R$ 39,90 com
+  renovação no cartão, e o e-mail precisa ser o da conta do Mercado Pago de quem paga.
+- **Depois da compra:** a conta é criada sozinha e a pessoa escolhe a senha na página do pedido. Se ela perder a
+  página, "Enviar acesso" em Vendas gera um link novo. Cancelamento e fim do prazo aparecem em Vendas, mas não
+  bloqueiam a empresa: isso é feito à mão em Empresas.
 - **Preços e textos dos planos:** `src/lib/plans.ts`.
 - **Provas sociais:** as conversas em `public/site/provas/` são ilustrativas e aparecem com esse aviso. Troque a
   imagem e mude `real` para `true` em `src/components/landing/social-proof.tsx`.
-- **Depois da compra:** a conta ainda é criada à mão, em SuperAdmin > Empresas.

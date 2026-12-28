@@ -52,8 +52,8 @@ const FAQ = [
   { q: "A cliente precisa baixar aplicativo?", a: "Não. Ela abre o seu link, entra com o WhatsApp dela e escolhe o horário." },
   { q: "Como funciona o WhatsApp?", a: "Você conecta o seu número lendo um QR code, como no WhatsApp Web. As mensagens saem dele, e o texto você edita." },
   { q: "Já tenho minhas clientes anotadas. Perco tudo?", a: "Não. Dá para importar uma lista de clientes de uma planilha ou cadastrar aos poucos." },
-  { q: "Qual a diferença entre os planos?", a: "Só a forma de pagar. O mensal é R$ 39,90 todo mês. O anual sai a R$ 29,90 por mês, pago uma vez: R$ 358,80." },
-  { q: "O que acontece depois que eu pago?", a: "A gente cria a sua conta e te manda o acesso. Você entra, cadastra seus serviços e já pode mandar o link para as clientes." },
+  { q: "Qual a diferença entre os planos?", a: "Só a forma de pagar. O mensal é R$ 39,90 todo mês. O anual sai a R$ 29,90 por mês, pago uma vez: R$ 358,80, no Pix ou no cartão." },
+  { q: "O que acontece depois que eu pago?", a: "Sua conta é criada na hora. Você escolhe a senha, entra, cadastra seus serviços e já pode mandar o link para as clientes." },
 ];
 
 const wrap = "mx-auto max-w-6xl px-5 sm:px-8";

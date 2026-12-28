@@ -7,7 +7,10 @@ import { prisma } from "@/lib/prisma";
 import { requireSuperAdmin } from "@/lib/require-admin";
 import { hashPassword, createImpersonationSession, endImpersonation, getCurrentUser } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
-import { CHECKOUT_KEYS, PLATFORM_KEYS, getPlatformSecret, setPlatformSecret, setPlatformSetting } from "@/lib/platform-settings";
+import { MERCADO_PAGO_KEYS, PLATFORM_KEYS, getPlatformSecret, setPlatformSecret, setPlatformSetting } from "@/lib/platform-settings";
+import { checkAccessToken } from "@/lib/mercado-pago";
+import { hashOrderToken, newOrderToken } from "@/lib/plan-orders";
+import { getAppBaseUrl } from "@/lib/app-url";
 import { actionError, actionSuccess, type ActionResult } from "@/lib/action-helpers";
 
 const createCompanySchema = z.object({
@@ -490,31 +493,48 @@ export async function removeWhatsappIntegrationAction(): Promise<ActionResult> {
   return actionSuccess();
 }
 
-const checkoutUrl = z
-  .string()
-  .trim()
-  .refine((v) => v === "" || (/^https:\/\//.test(v) && URL.canParse(v)), "Cole o link completo do checkout, começando com https://.");
-const checkoutLinksSchema = z.object({ anual: checkoutUrl, mensal: checkoutUrl });
+const mercadoPagoSchema = z.object({
+  // Em branco = manter o que já está salvo.
+  accessToken: z.string().trim(),
+  webhookSecret: z.string().trim(),
+});
 
-/** Salva o link de checkout de cada plano do site. Em branco = o botão leva ao WhatsApp de vendas. */
-export async function saveCheckoutLinksAction(_prev: ActionResult | undefined, formData: FormData): Promise<ActionResult> {
+/** Conecta o Mercado Pago às vendas do site. O token só é salvo se o Mercado Pago o aceitar. */
+export async function saveMercadoPagoAction(_prev: ActionResult<{ account: string }> | undefined, formData: FormData): Promise<ActionResult<{ account: string }>> {
   try {
     const superAdmin = await requireSuperAdmin();
-    const data = checkoutLinksSchema.parse({ anual: formData.get("anual") ?? "", mensal: formData.get("mensal") ?? "" });
-    await setPlatformSetting(CHECKOUT_KEYS.anual, data.anual);
-    await setPlatformSetting(CHECKOUT_KEYS.mensal, data.mensal);
+    const data = mercadoPagoSchema.parse({ accessToken: formData.get("accessToken") ?? "", webhookSecret: formData.get("webhookSecret") ?? "" });
+    const token = data.accessToken || (await getPlatformSecret(MERCADO_PAGO_KEYS.accessToken));
+    if (!token) return actionError(new Error("Cole o Access Token do Mercado Pago."));
+
+    const account = await checkAccessToken(token);
+    if (data.accessToken) await setPlatformSecret(MERCADO_PAGO_KEYS.accessToken, data.accessToken);
+    if (data.webhookSecret) await setPlatformSecret(MERCADO_PAGO_KEYS.webhookSecret, data.webhookSecret);
     await logAudit({
       companyId: null,
       userId: superAdmin.id,
-      action: "checkout_links_saved",
+      action: "mercado_pago_saved",
       entityType: "platform_setting",
-      entityId: CHECKOUT_KEYS.anual,
-      metadata: data,
+      entityId: MERCADO_PAGO_KEYS.accessToken,
+      metadata: { account, accessTokenChanged: !!data.accessToken, webhookSecretChanged: !!data.webhookSecret },
     });
+    revalidatePath("/superadmin/vendas");
+    return actionSuccess({ account });
   } catch (error) {
     return actionError(error);
   }
+}
 
-  revalidatePath("/superadmin/vendas");
-  return actionSuccess();
+/** Gera um link novo de acesso para quem pagou e perdeu a página. O link anterior deixa de valer. */
+export async function renewOrderLinkAction(orderId: string): Promise<ActionResult<{ url: string }>> {
+  try {
+    const superAdmin = await requireSuperAdmin();
+    const token = newOrderToken();
+    const updated = await prisma.planOrder.updateMany({ where: { id: orderId, accessUsedAt: null }, data: { tokenHash: hashOrderToken(token) } });
+    if (updated.count === 0) return actionError(new Error("Este acesso já foi usado. Se for preciso, redefina a senha em Usuários."));
+    await logAudit({ companyId: null, userId: superAdmin.id, action: "plan_order_link_renewed", entityType: "plan_order", entityId: orderId });
+    return actionSuccess({ url: `${(await getAppBaseUrl()) ?? ""}/checkout/pedido/${token}` });
+  } catch (error) {
+    return actionError(error);
+  }
 }
