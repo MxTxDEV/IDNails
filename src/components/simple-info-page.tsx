@@ -4,7 +4,7 @@ import { BrandLogo } from "@/components/brand-logo";
 
 /**
  * Layout simples reusado pelas páginas institucionais (/sobre,
- * /atualizacoes, /termos, /privacidade) linkadas no rodapé de /sistema —
+ * /atualizacoes, /termos, /privacidade) linkadas no rodapé do site —
  * conteúdo ainda não existe pra nenhuma delas, então em vez de um link
  * morto (404) ou "conteúdo" inventado, cada uma admite isso claramente e
  * oferece um jeito real de falar com a gente.
@@ -15,11 +15,11 @@ export function SimpleInfoPage({ title, children }: { title: string; children: R
   return (
     <div className="ic-landing min-h-screen">
       <header className="mx-auto flex max-w-3xl items-center justify-between px-6 py-8 sm:px-10">
-        <Link href="/sistema">
+        <Link href="/">
           <BrandLogo height={36} />
         </Link>
         <div className="flex items-center gap-3">
-          <Link href="/sistema" className="flex items-center gap-1.5 text-sm text-[var(--ic-muted)] hover:text-[var(--ic-white)]">
+          <Link href="/" className="flex items-center gap-1.5 text-sm text-[var(--ic-muted)] hover:text-[var(--ic-white)]">
             <ArrowLeft className="h-4 w-4" />
             Voltar
           </Link>

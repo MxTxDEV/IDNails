@@ -39,6 +39,7 @@ import { requireAdminContext } from "@/lib/require-admin";
 import { appointmentClientName } from "@/lib/appointment-client";
 import { describeSeries } from "@/lib/recurring-helpers";
 import { MiniCalendar } from "./calendar/mini-calendar";
+import { FiltersToggle } from "./filters-toggle";
 import { DayMarkButton } from "./calendar/day-mark-dialog";
 import { listDayMarksInRange, listUpcomingDayMarks, type DayMarkRow } from "@/lib/data/day-marks";
 import { MARK_COLOR, markKindForAppointment, markReason, type MarkKind } from "@/lib/day-marks";
@@ -88,10 +89,8 @@ export default async function AppointmentsPage({
   // professionalId diferente vindo da URL, sempre o da própria sessão.
   const professionalId = isProfessionalLogin ? (user.professionalId ?? undefined) : sp.professionalId || undefined;
   const status = (sp.status as AppointmentStatus) || undefined;
-  // O carrossel mobile mostra sempre um dia por vez, independente da visão
-  // de calendário escolhida no desktop (dia/semana/mês) — dia próprio
-  // (mday), não o `date`/`cal` do calendário, pra não embaralhar os dois.
-  const mobileDay = parseAnchor(sp.mday);
+  // Dia exibido na lista do celular (visão de Dia): o próprio `mday` ou a data em foco no calendário.
+  const mobileDay = parseAnchor(sp.mday ?? sp.date);
 
   /** Preserva os filtros ativos ao trocar de visão/período. */
   function buildHref(next: {
@@ -116,11 +115,11 @@ export default async function AppointmentsPage({
     return `/admin/appointments?${params.toString()}`;
   }
 
-  /** Navegação de dia do carrossel mobile — independente do calendário do desktop. */
+  /** Navegação de dia no celular: leva a data em foco junto, para marcações e contagens serem as do dia exibido. */
   function buildMobileDayHref(day: Date) {
     const params = new URLSearchParams();
     params.set("cal", calendarView);
-    params.set("date", toISODate(anchor));
+    params.set("date", toISODate(day));
     params.set("mday", toISODate(day));
     if (professionalId) params.set("professionalId", professionalId);
     if (status) params.set("status", status);
@@ -388,35 +387,35 @@ export default async function AppointmentsPage({
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 md:space-y-6">
       <AutoRefresh />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground">Agendamentos</h1>
-          <p className="text-sm text-foreground-muted">
+      <div className="flex flex-wrap items-center justify-between gap-2 md:gap-3">
+        <div className="max-md:contents">
+          <h1 className="text-2xl font-semibold text-foreground max-md:sr-only">Agendamentos</h1>
+          <p className="text-sm max-md:hidden text-foreground-muted">
             {listTruncated ? `Mostrando os primeiros ${LIST_LIMIT} agendamentos — escolha um período menor ou filtre para ver os demais` : `${appointments.length} agendamento(s) no período`}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2 md:flex-wrap">
           <div className="inline-flex items-center gap-1 rounded-full border p-1">
             <Link
               href={buildHref({ mode: "calendar" })}
               className={
-                "flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium transition-all " +
+                "flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-all md:px-3 md:py-1 " +
                 (isCalendar ? "seg-active" : "text-foreground-muted hover:text-foreground")
               }
             >
-              <CalendarDays className="h-3.5 w-3.5" /> Calendário
+              <CalendarDays className="h-4 w-4 md:h-3.5 md:w-3.5" /> <span className="max-md:sr-only">Calendário</span>
             </Link>
             <Link
               href={buildHref({ mode: "list" })}
               className={
-                "flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium transition-all " +
+                "flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-all md:px-3 md:py-1 " +
                 (!isCalendar ? "seg-active" : "text-foreground-muted hover:text-foreground")
               }
             >
-              <List className="h-3.5 w-3.5" /> Lista
+              <List className="h-4 w-4 md:h-3.5 md:w-3.5" /> <span className="max-md:sr-only">Lista</span>
             </Link>
           </div>
           <DayMarkButton
@@ -426,16 +425,15 @@ export default async function AppointmentsPage({
             isAdmin={canMarkDays}
             ownProfessionalId={user.professionalId ?? null}
           />
-          <Link href="/admin/appointments/new">
+          <Link href="/admin/appointments/new" className="hidden md:block">
             <Button>
               <Plus className="h-4 w-4" /> Novo agendamento
             </Button>
           </Link>
         </div>
-      </div>
-
-      {/* Filtros — compartilhados pelas duas visões */}
-      <form className="flex flex-wrap gap-3">
+        {/* Filtros — compartilhados pelas duas visões; recolhidos no celular */}
+        <FiltersToggle active={[!isProfessionalLogin && sp.professionalId, status, sp.q].filter(Boolean).length}>
+      <form className="grid gap-2 md:flex md:flex-wrap md:gap-3">
         {isCalendar ? (
           <>
             <input type="hidden" name="cal" value={calendarView} />
@@ -448,7 +446,7 @@ export default async function AppointmentsPage({
           </>
         )}
         {!isProfessionalLogin && (
-          <Select name="professionalId" defaultValue={professionalId} className="w-48" aria-label="Filtrar por profissional">
+          <Select name="professionalId" defaultValue={professionalId} className="md:w-48" aria-label="Filtrar por profissional">
             <option value="">Todos os profissionais</option>
             {professionals.map((b) => (
               <option key={b.id} value={b.id}>
@@ -457,7 +455,7 @@ export default async function AppointmentsPage({
             ))}
           </Select>
         )}
-        <Select name="status" defaultValue={status} className="w-48" aria-label="Filtrar por status">
+        <Select name="status" defaultValue={status} className="md:w-48" aria-label="Filtrar por status">
           <option value="">Todos os status</option>
           {STATUSES.map((s) => (
             <option key={s} value={s}>
@@ -465,11 +463,13 @@ export default async function AppointmentsPage({
             </option>
           ))}
         </Select>
-        <Input name="q" placeholder="Buscar cliente..." defaultValue={sp.q} className="w-56" />
+        <Input name="q" placeholder="Buscar cliente..." defaultValue={sp.q} className="md:w-56" />
         <Button type="submit" variant="secondary">
           Filtrar
         </Button>
       </form>
+        </FiltersToggle>
+      </div>
 
       {isCalendar ? (
         <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_17rem] xl:items-start xl:gap-6">
@@ -499,8 +499,16 @@ export default async function AppointmentsPage({
               date={toISODate(mobileDay)}
               dayLabel={periodLabel("day", mobileDay)}
               isToday={isSameDay(mobileDay, today)}
-              prevHref={buildMobileDayHref(addDays(mobileDay, -1))}
-              nextHref={buildMobileDayHref(addDays(mobileDay, 1))}
+              week={Array.from({ length: 7 }, (_, i) => addDays(startOfWeek(mobileDay), i)).map((day) => ({
+                iso: toISODate(day),
+                href: buildMobileDayHref(day),
+                number: day.getUTCDate(),
+                selected: isSameDay(day, mobileDay),
+                today: isSameDay(day, today),
+                hasAppointments: ((miniCounts as Record<string, { count: number }>)[toISODate(day)]?.count ?? 0) > 0,
+              }))}
+              prevHref={buildMobileDayHref(addDays(mobileDay, -7))}
+              nextHref={buildMobileDayHref(addDays(mobileDay, 7))}
               todayHref={buildMobileDayHref(today)}
               newHref={mobileDay.getTime() >= today.getTime() ? buildNewHref({ date: toISODate(mobileDay), outside: mobileDayClosed }) : undefined}
               freeSlots={mobileFreeSlots}
@@ -614,11 +622,11 @@ export default async function AppointmentsPage({
         </div>
       ) : (
         <>
-          <p className="text-xs text-foreground-muted">
+          <p className="hidden text-xs text-foreground-muted md:block">
             Dica: arraste um agendamento <strong className="font-medium text-foreground">sobre outro</strong> para trocar os horários dos dois. Para mudar
             para um horário livre, use a visão de calendário.
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="scroll-row flex gap-2 md:flex-wrap">
             {RANGES.map((r) => (
               <Link key={r.value} href={buildHref({ mode: "list", range: r.value })}>
                 <Button size="sm" variant={range === r.value ? "default" : "secondary"}>

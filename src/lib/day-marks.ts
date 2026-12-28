@@ -36,13 +36,13 @@ export const isBlockingMark = (mark: Pick<MarkLike, "kind" | "blocksSlot" | "sta
 
 /** Cores de cada tipo (mini calendário, calendário e legenda) — as mesmas em todo lugar. */
 export const MARK_COLOR: Record<MarkKind, { dot: string; cell: string; chip: string; text: string; ring: string; top: string; fill: string; band: string; block: string; row: string }> = {
-  HOLIDAY: { dot: "bg-red-500", cell: "bg-red-500/25 ring-1 ring-red-500/50", chip: "border-red-500/50 bg-red-500/15 text-red-300", text: "text-red-300", ring: "ring-red-500", top: "border-t-[3px] border-t-red-500", fill: "bg-red-500/[0.18]", band: "bg-red-500/[0.28] border-y border-red-500/60", block: "border-l-red-500 bg-red-500/30 hover:bg-red-500/40", row: "bg-red-500/[0.16] hover:bg-red-500/[0.22] shadow-[inset_4px_0_0_0_var(--color-red-500)]" },
-  DAY_OFF: { dot: "bg-sky-500", cell: "bg-sky-500/25 ring-1 ring-sky-500/50", chip: "border-sky-500/50 bg-sky-500/15 text-sky-300", text: "text-sky-300", ring: "ring-sky-500", top: "border-t-[3px] border-t-sky-500", fill: "bg-sky-500/[0.18]", band: "bg-sky-500/[0.28] border-y border-sky-500/60", block: "border-l-sky-500 bg-sky-500/30 hover:bg-sky-500/40", row: "bg-sky-500/[0.16] hover:bg-sky-500/[0.22] shadow-[inset_4px_0_0_0_var(--color-sky-500)]" },
+  HOLIDAY: { dot: "bg-red-500", cell: "bg-red-500/25 ring-1 ring-red-500/50", chip: "border-red-500/50 bg-red-500/15 text-red-700", text: "text-red-700", ring: "ring-red-500", top: "border-t-[3px] border-t-red-500", fill: "bg-red-500/[0.18]", band: "bg-red-500/[0.28] border-y border-red-500/60", block: "border-l-red-500 bg-red-500/30 hover:bg-red-500/40", row: "bg-red-500/[0.16] hover:bg-red-500/[0.22] shadow-[inset_4px_0_0_0_var(--color-red-500)]" },
+  DAY_OFF: { dot: "bg-sky-500", cell: "bg-sky-500/25 ring-1 ring-sky-500/50", chip: "border-sky-500/50 bg-sky-500/15 text-sky-700", text: "text-sky-700", ring: "ring-sky-500", top: "border-t-[3px] border-t-sky-500", fill: "bg-sky-500/[0.18]", band: "bg-sky-500/[0.28] border-y border-sky-500/60", block: "border-l-sky-500 bg-sky-500/30 hover:bg-sky-500/40", row: "bg-sky-500/[0.16] hover:bg-sky-500/[0.22] shadow-[inset_4px_0_0_0_var(--color-sky-500)]" },
   OUT_OF_HOURS: {
     dot: "bg-violet-500",
     cell: "bg-violet-500/25 ring-1 ring-violet-500/50",
-    chip: "border-violet-500/50 bg-violet-500/15 text-violet-300",
-    text: "text-violet-300",
+    chip: "border-violet-500/50 bg-violet-500/15 text-violet-700",
+    text: "text-violet-700",
     ring: "ring-violet-500",
     top: "border-t-[3px] border-t-violet-500",
     fill: "bg-violet-500/[0.18]",

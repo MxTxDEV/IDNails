@@ -83,6 +83,7 @@ export const SUPERADMIN_NAV_SECTIONS: NavSection[] = [
       { label: "Usuários", href: "/superadmin/users", icon: Users },
       { label: "Super Admins", href: "/superadmin/admins", icon: KeyRound },
       { label: "WhatsApp", href: "/superadmin/whatsapp", icon: MessageCircle },
+      { label: "Vendas", href: "/superadmin/vendas", icon: ShoppingCart },
       { label: "Auditoria", href: "/superadmin/audit", icon: ShieldCheck },
     ],
   },

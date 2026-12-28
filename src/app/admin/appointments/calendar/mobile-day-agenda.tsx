@@ -1,9 +1,9 @@
 "use client";
 
 import { shopNow } from "@/lib/shop-time";
-import { useEffect, useRef } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Lock, Pencil, Plus } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Lock, Plus } from "lucide-react";
 import { cn, formatCurrency } from "@/lib/utils";
 import { sumDayRevenue } from "@/lib/day-revenue";
 import { Card } from "@/components/ui/card";
@@ -27,60 +27,44 @@ const STATUS_BADGE_VARIANT: Record<string, "warning" | "accent" | "success" | "d
   NO_SHOW: "muted",
 };
 
+const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+
+const STATUS_BAR: Record<string, string> = {
+  PENDING: "bg-warning",
+  CONFIRMED: "bg-accent",
+  COMPLETED: "bg-success",
+  CANCELLED: "bg-danger",
+  NO_SHOW: "bg-foreground-muted",
+};
+
+/** Índice do atendimento que importa agora: o em andamento ou, se nenhum, o próximo de hoje. */
+function currentIndex(items: DayAgendaItem[]) {
+  const now = shopNow().getTime();
+  const running = items.findIndex((i) => i.startTime.getTime() <= now && now < i.endTime.getTime());
+  return running !== -1 ? running : items.findIndex((i) => i.startTime.getTime() > now);
+}
+
 /**
- * Carrossel horizontal (swipe) de cards de agendamento de um único dia —
- * em vez da grade de horários, que exige rolagem horizontal entre colunas
- * de dias/profissionais e fica ilegível na largura de um celular (ver
- * time-grid.tsx, só usado a partir de md:). Usado tanto pela visão de Dia
- * (um carrossel só) quanto pela de Semana (um carrossel por dia, um
- * abaixo do outro — ver MobileWeekAgenda).
+ * Lista do dia no celular: uma linha compacta por agendamento (hora, cliente, serviço). Tocar abre as ações
+ * (concluir e receber, confirmar, editar…) ali mesmo; segurar e arrastar muda o horário. Usada na visão de Dia
+ * e, um dia embaixo do outro, na de Semana.
  */
-function DayCarousel({
+function DayList({
   date,
   isToday,
   items,
   onTouchDrop,
 }: {
-  /** Dia (YYYY-MM-DD) deste carrossel — destino quando um card é solto na área do dia. */
+  /** Dia (YYYY-MM-DD) desta lista — destino quando um agendamento é solto na área do dia. */
   date: string;
   isToday: boolean;
   items: DayAgendaItem[];
   onTouchDrop: (sourceId: string, target: TouchDropTarget) => void;
 }) {
-  const scrollerRef = useRef<HTMLDivElement>(null);
-  const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
-
-  // No dia de hoje, centraliza no agendamento em andamento ou, se nenhum
-  // estiver rolando, no próximo que vai começar. Sem "agora" relevante
-  // (dia passado/futuro, ou hoje já sem mais agendamentos), o carrossel
-  // simplesmente começa do primeiro card.
-  useEffect(() => {
-    if (!isToday || items.length === 0) return;
-    const now = shopNow().getTime();
-    let targetIndex = items.findIndex((i) => i.startTime.getTime() <= now && now < i.endTime.getTime());
-    if (targetIndex === -1) targetIndex = items.findIndex((i) => i.startTime.getTime() > now);
-    if (targetIndex === -1) targetIndex = items.length - 1;
-    cardRefs.current[targetIndex]?.scrollIntoView({ behavior: "auto", inline: "center", block: "nearest" });
-  }, [isToday, items]);
-
-  // Realça o card centralizado (leve zoom/opacidade) conforme o swipe.
-  useEffect(() => {
-    const scroller = scrollerRef.current;
-    if (!scroller) return;
-    const cards = cardRefs.current.filter((c): c is HTMLDivElement => c !== null);
-    if (cards.length === 0) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          (entry.target as HTMLElement).dataset.active = entry.intersectionRatio > 0.6 ? "true" : "false";
-        }
-      },
-      { root: scroller, threshold: [0, 0.6, 1] }
-    );
-    cards.forEach((c) => observer.observe(c));
-    return () => observer.disconnect();
-  }, [items]);
+  const nowId = isToday ? items[currentIndex(items)]?.block.id : undefined;
+  // undefined = ainda não tocou em nada: o atendimento de agora já vem aberto.
+  const [picked, setPicked] = useState<string | null | undefined>(undefined);
+  const openId = picked === undefined ? nowId : picked;
 
   const zoneProps = {
     ...dropTargetProps({ kind: "move", date }),
@@ -90,7 +74,7 @@ function DayCarousel({
   if (items.length === 0) {
     return (
       <div {...zoneProps}>
-        <Card variant="solid" className="p-6 text-center text-sm text-foreground-muted">
+        <Card variant="solid" className="p-4 text-center text-sm text-foreground-muted">
           Nenhum agendamento neste dia.
         </Card>
       </div>
@@ -99,59 +83,61 @@ function DayCarousel({
 
   return (
     <div {...zoneProps}>
-    <div
-      ref={scrollerRef}
-      className="flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-[10%] pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-    >
-      {items.map((item, i) => {
-        const cancelled = item.block.status === "CANCELLED" || item.block.status === "NO_SHOW";
-        return (
-          <div
-            key={item.block.id}
-            ref={(el) => {
-              cardRefs.current[i] = el;
-            }}
-            data-active="false"
-            className="w-[80%] shrink-0 snap-center scale-95 opacity-70 transition-all duration-[var(--duration-base)] ease-out motion-reduce:transition-none data-[active=true]:scale-100 data-[active=true]:opacity-100"
-          >
+      <Card variant="solid" className="divide-y overflow-hidden">
+        {items.map((item) => {
+          const { block } = item;
+          const cancelled = block.status === "CANCELLED" || block.status === "NO_SHOW";
+          const open = openId === block.id;
+          const [start, end] = block.timeLabel.split("–");
+          return (
             <TouchDraggable
-              id={item.block.id}
-              label={`${item.block.timeLabel} · ${item.block.customerName}`}
-              enabled={isMovableStatus(item.block.status)}
+              key={block.id}
+              id={block.id}
+              label={`${block.timeLabel} · ${block.customerName}`}
+              enabled={isMovableStatus(block.status)}
               onDrop={onTouchDrop}
             >
-            <Card variant="solid" className={cn("space-y-3 p-4", cancelled && "opacity-60")}>
-              <div className="flex items-start justify-between gap-2">
-                <p className={cn("text-base font-semibold text-foreground", cancelled && "line-through")}>
-                  {item.block.timeLabel}
-                </p>
-                <Badge variant={STATUS_BADGE_VARIANT[item.block.status] ?? "muted"}>{item.block.statusLabel}</Badge>
-              </div>
-              <div>
-                <p className="font-medium text-foreground">{item.block.customerName}</p>
-                <p className="text-xs text-foreground-muted">
-                  {item.block.services} · {item.block.professionalName}
-                </p>
-                {item.block.notes && (
-                  <p className="mt-1 rounded-lg bg-secondary/10 px-2 py-1 text-xs italic text-foreground">📝 {item.block.notes}</p>
+              <div className={cn("relative bg-[var(--background-elevated)]", open && "bg-[var(--surface-subtle)]")}>
+                <span aria-hidden className={cn("absolute inset-y-2 left-0 w-1 rounded-r-full", STATUS_BAR[block.status])} />
+                <button
+                  type="button"
+                  onClick={() => setPicked(open ? null : block.id)}
+                  aria-expanded={open}
+                  className={cn("flex w-full items-center gap-3 py-2.5 pl-3.5 pr-3 text-left", cancelled && "opacity-55")}
+                >
+                  <span className="w-11 shrink-0 text-center tabular-nums">
+                    <span className={cn("block text-sm font-semibold text-foreground", cancelled && "line-through")}>{start}</span>
+                    <span className="block text-[11px] text-foreground-muted">{end}</span>
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-1.5">
+                      <span className="truncate text-sm font-semibold text-foreground">{block.customerName}</span>
+                      {block.id === nowId && <span className="shrink-0 rounded-full bg-secondary-dark px-1.5 text-[10px] font-semibold leading-4 text-white">agora</span>}
+                    </span>
+                    <span className="block truncate text-xs text-foreground-muted">
+                      {block.services}, com {block.professionalName}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-right">
+                    {block.paidValue !== null && !cancelled ? (
+                      <span className="text-sm font-semibold tabular-nums text-success">{formatCurrency(block.paidValue)}</span>
+                    ) : (
+                      <Badge variant={STATUS_BADGE_VARIANT[block.status] ?? "muted"}>{block.statusLabel}</Badge>
+                    )}
+                  </span>
+                  <ChevronDown className={cn("h-4 w-4 shrink-0 text-foreground-muted transition-transform", open && "rotate-180")} aria-hidden />
+                </button>
+                {open && (
+                  <div className="space-y-2.5 px-3.5 pb-3">
+                    {block.notes && <p className="rounded-lg bg-secondary/10 px-2.5 py-1.5 text-xs text-foreground">📝 {block.notes}</p>}
+                    <div className="[&>div]:justify-start [&_button]:h-10 [&_button]:text-sm">{item.actions}</div>
+                  </div>
                 )}
               </div>
-              <div className="flex items-center justify-between gap-2 pt-1">
-                {item.block.paidValue !== null && !cancelled ? (
-                  <Link href={`/admin/appointments/${item.block.id}/payment/edit`} className="flex items-center gap-1 text-sm font-bold text-success" title="Alterar o valor pago">
-                    ✓ {formatCurrency(item.block.paidValue)} <Pencil className="h-3 w-3 opacity-70" aria-hidden />
-                  </Link>
-                ) : (
-                  <span />
-                )}
-                {item.actions}
-              </div>
-            </Card>
             </TouchDraggable>
-          </div>
-        );
-      })}
-    </div>
+          );
+        })}
+      </Card>
     </div>
   );
 }
@@ -161,16 +147,17 @@ function DragHint({ items }: { items: DayAgendaItem[] }) {
   if (!items.some((item) => isMovableStatus(item.block.status))) return null;
   return (
     <p className="text-xs text-foreground-muted">
-      Segure um agendamento e arraste: em cima de outro troca os horários; no dia ou num horário livre, muda o horário.
+      Toque para ver as ações. Segure e arraste para mudar o horário.
     </p>
   );
 }
 
-/** Visão de Dia no celular: navegação de dia anterior/seguinte + um carrossel. */
+/** Visão de Dia no celular: faixa da semana (um toque troca o dia) + a lista do dia. */
 export function MobileDayAgenda({
   date,
   dayLabel,
   isToday,
+  week,
   prevHref,
   nextHref,
   todayHref,
@@ -183,6 +170,9 @@ export function MobileDayAgenda({
   date: string;
   dayLabel: string;
   isToday: boolean;
+  /** Os 7 dias da semana exibida. */
+  week: { iso: string; href: string; number: number; selected: boolean; today: boolean; hasAppointments: boolean }[];
+  /** Semana anterior / seguinte. */
   prevHref: string;
   nextHref: string;
   todayHref: string;
@@ -197,33 +187,45 @@ export function MobileDayAgenda({
   const { onDrop, dialog } = useTouchDropDialogs(items.map((item) => blockToDragSource(item.block)));
   return (
     <div className="space-y-3 md:hidden">
-      <div className="flex items-center justify-between gap-2">
-        <Link
-          href={prevHref}
-          aria-label="Dia anterior"
-          className="rounded-xl border p-2 text-foreground-muted transition-colors hover:bg-[var(--surface-subtle-hover)] hover:text-foreground"
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </Link>
-        <div className="text-center">
-          <p className="text-sm font-medium text-foreground first-letter:uppercase">{dayLabel}</p>
-          {!isToday && (
-            <Link href={todayHref} className="text-xs text-secondary-light hover:underline">
-              Voltar para hoje
+      <div>
+        <div className="flex items-center justify-between">
+          <p className="text-base font-semibold text-foreground first-letter:uppercase">{dayLabel}</p>
+          <div className="-mr-2 flex items-center">
+            {!isToday && (
+              <Link href={todayHref} className="flex h-9 items-center rounded-lg px-2 text-sm font-medium text-secondary-light">
+                Hoje
+              </Link>
+            )}
+            <Link href={prevHref} aria-label="Semana anterior" className="flex h-9 w-9 items-center justify-center rounded-lg text-foreground-muted">
+              <ChevronLeft className="h-5 w-5" />
             </Link>
-          )}
+            <Link href={nextHref} aria-label="Próxima semana" className="flex h-9 w-9 items-center justify-center rounded-lg text-foreground-muted">
+              <ChevronRight className="h-5 w-5" />
+            </Link>
+          </div>
         </div>
-        <Link
-          href={nextHref}
-          aria-label="Próximo dia"
-          className="rounded-xl border p-2 text-foreground-muted transition-colors hover:bg-[var(--surface-subtle-hover)] hover:text-foreground"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </Link>
+        <ul className="grid grid-cols-7 gap-1" aria-label="Dias da semana">
+          {week.map((d, i) => (
+            <li key={d.iso}>
+              <Link
+                href={d.href}
+                aria-current={d.selected ? "date" : undefined}
+                className={cn(
+                  "flex h-14 flex-col items-center justify-center rounded-xl text-[11px] font-medium transition-colors active:scale-95",
+                  d.selected ? "bg-secondary-dark text-white" : "text-foreground-muted active:bg-[var(--surface-subtle)]"
+                )}
+              >
+                {WEEKDAYS[i]}
+                <span className={cn("text-base font-semibold leading-5", !d.selected && (d.today ? "text-secondary-light" : "text-foreground"))}>{d.number}</span>
+                <span aria-hidden className={cn("mt-0.5 h-1 w-1 rounded-full", d.hasAppointments && (d.selected ? "bg-white" : "bg-secondary"))} />
+              </Link>
+            </li>
+          ))}
+        </ul>
       </div>
 
       {closed && <ClosedDayNote />}
-      <DayCarousel date={date} isToday={isToday} items={items} onTouchDrop={onDrop} />
+      <DayList date={date} isToday={isToday} items={items} onTouchDrop={onDrop} />
       <DragHint items={items} />
       {dialog}
       <MobileDayRevenue items={items} />
@@ -313,7 +315,7 @@ export type WeekDaySection = {
 /**
  * Visão de Semana no celular: um dia abaixo do outro (a navegação de
  * semana já está na barra do calendário, compartilhada com o desktop) —
- * cada dia com seu próprio carrossel de cards, igual ao da visão de Dia.
+ * cada dia com a mesma lista da visão de Dia.
  */
 export function MobileWeekAgenda({ days }: { days: WeekDaySection[] }) {
   const allItems = days.flatMap((d) => d.items);
@@ -333,7 +335,7 @@ export function MobileWeekAgenda({ days }: { days: WeekDaySection[] }) {
             {d.dayLabel}
           </p>
           {d.closed && <ClosedDayNote />}
-          <DayCarousel date={d.day.toISOString().slice(0, 10)} isToday={d.isToday} items={d.items} onTouchDrop={onDrop} />
+          <DayList date={d.day.toISOString().slice(0, 10)} isToday={d.isToday} items={d.items} onTouchDrop={onDrop} />
           {d.newHref && (
             <div className="mt-2">
               <NewAppointmentLink href={d.newHref} />

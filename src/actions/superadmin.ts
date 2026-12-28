@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { requireSuperAdmin } from "@/lib/require-admin";
 import { hashPassword, createImpersonationSession, endImpersonation, getCurrentUser } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
-import { PLATFORM_KEYS, getPlatformSecret, setPlatformSecret, setPlatformSetting } from "@/lib/platform-settings";
+import { CHECKOUT_KEYS, PLATFORM_KEYS, getPlatformSecret, setPlatformSecret, setPlatformSetting } from "@/lib/platform-settings";
 import { actionError, actionSuccess, type ActionResult } from "@/lib/action-helpers";
 
 const createCompanySchema = z.object({
@@ -487,5 +487,34 @@ export async function removeWhatsappIntegrationAction(): Promise<ActionResult> {
 
   revalidatePath("/superadmin/whatsapp");
   revalidatePath("/admin/whatsapp");
+  return actionSuccess();
+}
+
+const checkoutUrl = z
+  .string()
+  .trim()
+  .refine((v) => v === "" || (/^https:\/\//.test(v) && URL.canParse(v)), "Cole o link completo do checkout, começando com https://.");
+const checkoutLinksSchema = z.object({ anual: checkoutUrl, mensal: checkoutUrl });
+
+/** Salva o link de checkout de cada plano do site. Em branco = o botão leva ao WhatsApp de vendas. */
+export async function saveCheckoutLinksAction(_prev: ActionResult | undefined, formData: FormData): Promise<ActionResult> {
+  try {
+    const superAdmin = await requireSuperAdmin();
+    const data = checkoutLinksSchema.parse({ anual: formData.get("anual") ?? "", mensal: formData.get("mensal") ?? "" });
+    await setPlatformSetting(CHECKOUT_KEYS.anual, data.anual);
+    await setPlatformSetting(CHECKOUT_KEYS.mensal, data.mensal);
+    await logAudit({
+      companyId: null,
+      userId: superAdmin.id,
+      action: "checkout_links_saved",
+      entityType: "platform_setting",
+      entityId: CHECKOUT_KEYS.anual,
+      metadata: data,
+    });
+  } catch (error) {
+    return actionError(error);
+  }
+
+  revalidatePath("/superadmin/vendas");
   return actionSuccess();
 }

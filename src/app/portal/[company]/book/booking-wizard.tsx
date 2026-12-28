@@ -1,7 +1,7 @@
 "use client";
 
 import { shopNow } from "@/lib/shop-time";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ChevronLeft, MessageCircle, Plus, X } from "lucide-react";
 import { NailPolish } from "@/components/icons/nail-polish";
@@ -51,6 +51,7 @@ export function BookingWizard({ professionals, companySlug, whatsapp }: { profes
   const [notes, setNotes] = useState("");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [pending, startTransition] = useTransition();
+  const lastRequest = useRef(0);
 
   const professional = professionals.find((b) => b.id === professionalId) ?? null;
   const selectedServices = useMemo(
@@ -62,18 +63,22 @@ export function BookingWizard({ professionals, companySlug, whatsapp }: { profes
 
   async function loadSlots(nextDate: string) {
     if (!professionalId || totalDuration === 0) return;
+    // Trocar de dia rápido dispara várias buscas: só a última vale, senão apareceriam horários de outro dia.
+    const request = ++lastRequest.current;
     setLoadingSlots(true);
     setSelectedSlot(null);
+    setSlots([]);
     try {
       const result = await getAvailableSlotsAction(professionalId, nextDate, totalDuration);
-      setSlots(result);
+      if (request === lastRequest.current) setSlots(result);
     } finally {
-      setLoadingSlots(false);
+      if (request === lastRequest.current) setLoadingSlots(false);
     }
   }
 
-  function goToStep2() {
-    setStep(1);
+  function pickDate(next: string) {
+    setDate(next);
+    if (next) void loadSlots(next);
   }
 
   async function goToStep3() {
@@ -137,7 +142,7 @@ export function BookingWizard({ professionals, companySlug, whatsapp }: { profes
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <div className="flex items-center gap-1 text-xs text-foreground-muted sm:gap-2">
         {STEPS.map((label, i) => (
           <div key={label} className="flex min-w-0 items-center gap-1 sm:gap-2">
@@ -148,7 +153,7 @@ export function BookingWizard({ professionals, companySlug, whatsapp }: { profes
             >
               {i + 1}
             </span>
-            <span className={`hidden truncate sm:inline ${i === step ? "text-foreground" : ""}`}>{label}</span>
+            <span className={`truncate ${i === step ? "font-semibold text-foreground sm:font-normal" : "hidden sm:inline"}`}>{label}</span>
             {i < STEPS.length - 1 && <span className="h-px w-3 shrink-0 bg-[var(--border-glass)] sm:mx-1 sm:w-6" />}
           </div>
         ))}
@@ -161,20 +166,22 @@ export function BookingWizard({ professionals, companySlug, whatsapp }: { profes
       )}
 
       {step === 0 && (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-4">
           {professionals.map((b) => (
             <button
               key={b.id}
               type="button"
               onClick={() => {
+                // Tocar já avança: escolher a profissional é a única decisão desta etapa.
+                if (professionalId !== b.id) setServiceIds([]);
                 setProfessionalId(b.id);
-                setServiceIds([]);
+                setStep(1);
               }}
               className="block w-full rounded-2xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
               <Card className={`cursor-pointer ${professionalId === b.id ? "ring-2 ring-secondary" : ""}`}>
-                <CardContent className="flex items-center gap-4">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-secondary-light to-secondary-dark text-xl font-semibold text-white">
+                <CardContent className="flex items-center gap-3 p-3.5 sm:gap-4 sm:p-5">
+                  <div className="flex h-11 w-11 sm:h-14 sm:w-14 items-center justify-center rounded-full bg-gradient-to-br from-secondary-light to-secondary-dark text-xl font-semibold text-white">
                     {b.name.slice(0, 1)}
                   </div>
                   <div>
@@ -186,17 +193,12 @@ export function BookingWizard({ professionals, companySlug, whatsapp }: { profes
               </Card>
             </button>
           ))}
-          <div className="sm:col-span-2">
-            <Button disabled={!professionalId} onClick={goToStep2} className="w-full sm:w-auto">
-              Continuar
-            </Button>
-          </div>
         </div>
       )}
 
       {step === 1 && professional && (
         <div className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-2 sm:grid-cols-2 sm:gap-3">
             {professional.services.map((s) => {
               const checked = serviceIds.includes(s.id);
               return (
@@ -209,7 +211,7 @@ export function BookingWizard({ professionals, companySlug, whatsapp }: { profes
                   className="block w-full rounded-2xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
                   <Card className={`cursor-pointer ${checked ? "ring-2 ring-secondary" : ""}`}>
-                    <CardContent className="flex items-center justify-between">
+                    <CardContent className="flex items-center justify-between px-3.5 py-3 sm:p-5">
                       <div className="flex items-center gap-3">
                         <NailPolish className="h-4 w-4 text-secondary-light" />
                         <div>
@@ -227,37 +229,37 @@ export function BookingWizard({ professionals, companySlug, whatsapp }: { profes
               );
             })}
           </div>
-          {serviceIds.length > 0 && (
-            <p className="text-sm text-foreground-muted">
-              Total: <span className="font-medium text-foreground">{formatCurrency(totalPrice)}</span> ·{" "}
-              {formatDuration(totalDuration)}
-            </p>
-          )}
-          <div className="flex gap-2">
-            <Button variant="ghost" onClick={() => setStep(0)}>
-              <ChevronLeft className="h-4 w-4" /> Voltar
-            </Button>
-            <Button disabled={serviceIds.length === 0} onClick={goToStep3}>
-              Continuar
-            </Button>
-          </div>
+          <StepBar
+            summary={serviceIds.length > 0 ? `${formatCurrency(totalPrice)}, ${formatDuration(totalDuration)}` : "Escolha um ou mais serviços"}
+            onBack={() => setStep(0)}
+            onNext={goToStep3}
+            disabled={serviceIds.length === 0}
+          />
         </div>
       )}
 
       {step === 2 && (
         <div className="space-y-4">
-          <div className="max-w-xs space-y-1.5">
-            <label className="text-sm font-medium text-foreground-muted">Escolha a data</label>
-            <Input
-              type="date"
-              value={date}
-              min={todayIso()}
-              onChange={(e) => {
-                setDate(e.target.value);
-                loadSlots(e.target.value);
-              }}
-            />
+          <div className="scroll-row flex gap-1.5 pb-1 md:flex-wrap" role="group" aria-label="Escolha o dia">
+            {nextDays(todayIso(), 14).map((d) => (
+              <button
+                key={d.iso}
+                type="button"
+                aria-pressed={date === d.iso}
+                onClick={() => pickDate(d.iso)}
+                className={`flex h-16 w-14 flex-col items-center justify-center rounded-xl border text-[11px] font-medium transition-colors active:scale-95 ${
+                  date === d.iso ? "border-transparent bg-secondary-dark text-white" : "bg-[var(--background-elevated)] text-foreground-muted"
+                }`}
+              >
+                {d.weekday}
+                <span className={`text-lg font-semibold leading-6 ${date === d.iso ? "" : "text-foreground"}`}>{d.day}</span>
+              </button>
+            ))}
           </div>
+          <label className="flex max-w-xs items-center gap-2 text-sm text-foreground-muted">
+            <span className="shrink-0">Outra data</span>
+            <Input type="date" value={date} min={todayIso()} onChange={(e) => pickDate(e.target.value)} />
+          </label>
 
           {loadingSlots && <p className="text-sm text-foreground-muted">Carregando horários...</p>}
           {!loadingSlots && slots.length === 0 && professionalId && selectedServices[0] && (
@@ -277,17 +279,20 @@ export function BookingWizard({ professionals, companySlug, whatsapp }: { profes
               />
             </div>
           )}
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-4 gap-2 sm:flex sm:flex-wrap">
             {slots.map((slot) => (
               <button
                 key={slot.iso}
                 type="button"
                 disabled={slotTakenByCart(slot)}
-                onClick={() => setSelectedSlot(slot)}
-                className={`rounded-xl border px-4 py-2 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                onClick={() => {
+                  setSelectedSlot(slot);
+                  setStep(3);
+                }}
+                className={`h-11 rounded-xl border text-sm font-semibold transition-colors active:scale-95 sm:px-4 disabled:cursor-not-allowed disabled:opacity-40 ${
                   selectedSlot?.iso === slot.iso
                     ? "border-secondary bg-secondary/20 text-foreground"
-                    : "border bg-[var(--surface-subtle)] text-foreground-muted hover:bg-[var(--surface-subtle-hover)]"
+                    : "border bg-[var(--background-elevated)] text-foreground hover:bg-[var(--surface-subtle-hover)]"
                 }`}
               >
                 {slot.label}
@@ -299,9 +304,9 @@ export function BookingWizard({ professionals, companySlug, whatsapp }: { profes
             <Button variant="ghost" onClick={() => setStep(1)}>
               <ChevronLeft className="h-4 w-4" /> Voltar
             </Button>
-            <Button disabled={!selectedSlot} onClick={() => setStep(3)}>
-              Continuar
-            </Button>
+            {selectedSlot && (
+              <Button onClick={() => setStep(3)}>Continuar às {selectedSlot.label}</Button>
+            )}
           </div>
         </div>
       )}
@@ -392,6 +397,34 @@ export function BookingWizard({ professionals, companySlug, whatsapp }: { profes
           </CardContent>
         </Card>
       )}
+    </div>
+  );
+}
+
+const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+
+/** Os próximos dias, a partir de hoje, como botões (a data nativa continua ao lado para datas mais longe). */
+function nextDays(fromIso: string, count: number) {
+  const start = Date.parse(`${fromIso}T00:00:00.000Z`);
+  return Array.from({ length: count }, (_, i) => {
+    const day = new Date(start + i * 86_400_000);
+    return { iso: day.toISOString().slice(0, 10), weekday: i === 0 ? "Hoje" : WEEKDAYS[day.getUTCDay()], day: day.getUTCDate() };
+  });
+}
+
+/** Resumo + Continuar: no celular fica preso acima do menu, para não precisar rolar a lista de serviços até o fim. */
+function StepBar({ summary, onBack, onNext, disabled }: { summary: string; onBack: () => void; onNext: () => void; disabled: boolean }) {
+  return (
+    <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 -mx-4 flex items-center gap-2 border-t bg-[var(--background-elevated)] px-3 py-2.5 md:static md:mx-0 md:rounded-2xl md:border">
+      <Button variant="ghost" onClick={onBack} aria-label="Voltar" className="px-2.5">
+        <ChevronLeft className="h-5 w-5" />
+      </Button>
+      <p className="min-w-0 flex-1 text-sm font-medium text-foreground" aria-live="polite">
+        {summary}
+      </p>
+      <Button disabled={disabled} onClick={onNext}>
+        Continuar
+      </Button>
     </div>
   );
 }

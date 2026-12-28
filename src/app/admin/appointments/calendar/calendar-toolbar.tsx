@@ -28,7 +28,8 @@ export function CalendarToolbar({
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
+      {/* No celular, a visão de Dia tem a própria faixa da semana (MobileDayAgenda). */}
+      <div className={cn("min-w-0 flex-wrap items-center gap-2 md:flex", view === "day" ? "hidden" : "flex")}>
         <Link
           href={buildHref({ date: toISODate(shiftAnchor(view, anchor, -1)) })}
           aria-label="Período anterior"
@@ -53,13 +54,13 @@ export function CalendarToolbar({
         </p>
       </div>
 
-      <div className="inline-flex items-center gap-1 rounded-full border p-1">
+      <div className="flex w-full items-center gap-1 rounded-full border p-1 md:inline-flex md:w-auto">
         {VIEWS.map((v) => (
           <Link
             key={v}
             href={buildHref({ view: v })}
             className={cn(
-              "rounded-full px-3 py-1 text-sm font-medium transition-all",
+              "flex-1 rounded-full px-3 py-1.5 text-center text-sm font-medium transition-all md:py-1",
               view === v ? "seg-active" : "text-foreground-muted hover:text-foreground"
             )}
           >

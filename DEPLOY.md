@@ -56,3 +56,15 @@ número lendo o QR code na tela **WhatsApp** do painel dela. Sem isso, as mensag
 
 ## 7. Domínio
 Aponte o domínio no Coolify e atualize `APP_URL` para a URL final.
+
+## 8. Site de vendas e checkout
+A página inicial do domínio (`/`) é o site de vendas; `/sistema` redireciona para ela. Clientes continuam em
+`/agendar` e a equipe em `/login`.
+
+- **Links de checkout:** SuperAdmin > Vendas. Cole o link do plano anual e o do mensal. Vale na hora, sem novo
+  deploy. Em branco, o botão abre o WhatsApp de vendas com o plano escolhido. Os parâmetros da campanha
+  (`utm_source` etc.) do link do anúncio seguem até o checkout.
+- **Preços e textos dos planos:** `src/lib/plans.ts`.
+- **Provas sociais:** as conversas em `public/site/provas/` são ilustrativas e aparecem com esse aviso. Troque a
+  imagem e mude `real` para `true` em `src/components/landing/social-proof.tsx`.
+- **Depois da compra:** a conta ainda é criada à mão, em SuperAdmin > Empresas.

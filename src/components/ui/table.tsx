@@ -1,10 +1,15 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { TableShell } from "./table-shell";
 
+/**
+ * No celular cada linha vira uma ficha compacta (ver `.rtable` em globals.css), com o título da coluna em
+ * cima de cada valor — sem rolagem lateral. A partir de `md:` é a tabela normal.
+ */
 const Table = ({ className, ...props }: React.HTMLAttributes<HTMLTableElement>) => (
-  <div className="w-full overflow-x-auto rounded-2xl border">
+  <TableShell className="rtable w-full overflow-x-auto rounded-2xl border">
     <table className={cn("w-full caption-bottom text-sm", className)} {...props} />
-  </div>
+  </TableShell>
 );
 
 const TableHeader = ({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) => (

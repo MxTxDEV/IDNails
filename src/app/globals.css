@@ -271,7 +271,7 @@ body {
 }
 
 /*
-  Identidade visual da landing page comercial (/sistema) — rosa + branco,
+  Identidade visual da landing page comercial (página inicial) — rosa + branco,
   escopada pela classe .ic-landing pra não vazar pros tokens do painel.
   Tema único, claro.
 */
@@ -295,26 +295,8 @@ body {
   color: var(--ic-white);
 }
 
-/* Flutuação discreta e contínua dos mockups do produto no hero (tela do
-   dashboard + celular) — cada um com timing levemente diferente pra não
-   parecerem sincronizados. Desligada sob prefers-reduced-motion. */
-@keyframes ic-float-screen {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-14px); }
-}
-@keyframes ic-float-phone {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-10px) rotate(-1.5deg); }
-}
-.ic-anim-float-screen { animation: ic-float-screen 6s ease-in-out infinite; }
-.ic-anim-float-phone { animation: ic-float-phone 5s ease-in-out infinite; animation-delay: 0.3s; }
-
-@media (prefers-reduced-motion: reduce) {
-  .ic-anim-float-screen,
-  .ic-anim-float-phone {
-    animation: none;
-  }
-}
+/* Títulos do site de vendas: fonte definida pela própria página (--font-display). */
+.font-display { font-family: var(--font-display), var(--font-montserrat), sans-serif; }
 
 ::-webkit-scrollbar {
   width: 10px;
@@ -326,4 +308,63 @@ body {
 }
 ::-webkit-scrollbar-track {
   background: transparent;
+}
+
+/* ---------------------------------------------------------------------------
+   Celular (abaixo de md): é onde a maioria das manicures e clientes usa o
+   sistema. Regras globais para tudo ficar compacto e fácil de tocar.
+   --------------------------------------------------------------------------- */
+@keyframes sheet-slide-up {
+  from { transform: translateY(100%); }
+}
+.anim-sheet-in { animation: sheet-slide-up var(--duration-base) cubic-bezier(0.22, 1, 0.36, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .anim-sheet-in { animation: none; }
+}
+
+a, button, label, summary { -webkit-tap-highlight-color: transparent; }
+
+/* Fileira de botões/abas que rola de lado em vez de quebrar em várias linhas. */
+.scroll-row { scrollbar-width: none; }
+.scroll-row::-webkit-scrollbar { display: none; }
+
+@media (max-width: 767px) {
+  /* Abaixo de 16px o iPhone dá zoom na página ao tocar no campo. */
+  input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px !important; }
+
+  #main-content h1 { font-size: 1.25rem; line-height: 1.75rem; }
+  #main-content > .space-y-6 > :not(:last-child) { margin-block-end: 1rem; }
+
+  .scroll-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+  }
+  .scroll-row > * { flex-shrink: 0; }
+
+  /* Tabela vira fichas: 1ª célula é o título, as demais em duas colunas com o nome da coluna em cima. */
+  .rtable table, .rtable tbody { display: block; }
+  .rtable thead { display: none; }
+  .rtable tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem 0.75rem;
+    padding: 0.75rem 0.875rem;
+  }
+  .rtable[data-wide="true"] tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .rtable td { display: block; min-width: 0; padding: 0; overflow-wrap: anywhere; text-align: left; }
+  .rtable td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.6875rem;
+    line-height: 1rem;
+    color: var(--foreground-muted);
+  }
+  .rtable td:first-child, .rtable td[data-label=""], .rtable td[colspan] { grid-column: 1 / -1; }
+  .rtable[data-wide="true"] td:nth-child(2) { grid-column: span 2; }
+  .rtable td:first-child::before, .rtable td[data-label=""]::before, .rtable td[colspan]::before { content: none; }
+  .rtable td:first-child { font-weight: 600; }
+  .rtable td:empty { display: none; }
+  .rtable td[data-label=""] > div { justify-content: flex-start; }
 }

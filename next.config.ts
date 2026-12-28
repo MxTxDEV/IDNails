@@ -49,6 +49,10 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "3mb",
     },
   },
+  // O site de vendas morava em /sistema; hoje é a página inicial do domínio.
+  async redirects() {
+    return [{ source: "/sistema", destination: "/", permanent: true }];
+  },
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },

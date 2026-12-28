@@ -15,6 +15,12 @@ export const PLATFORM_KEYS = {
   evolutionApiKey: "whatsapp_evolution_api_key",
 } as const;
 
+/** Link do checkout de cada plano vendido no site (ver src/lib/plans.ts). */
+export const CHECKOUT_KEYS = {
+  mensal: "checkout_url_mensal",
+  anual: "checkout_url_anual",
+} as const;
+
 const ENCRYPTED_PREFIX = "enc:v1:";
 
 function encryptionKey(): Buffer {

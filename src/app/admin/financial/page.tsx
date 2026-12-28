@@ -67,7 +67,7 @@ export default async function FinancialOverviewPage({
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="scroll-row flex gap-2 md:flex-wrap">
         {PERIODS.map((p) => (
           <Link key={p.value} href={`/admin/financial?period=${p.value}`}>
             <Button size="sm" variant={period === p.value ? "default" : "secondary"}>
@@ -78,7 +78,7 @@ export default async function FinancialOverviewPage({
         <DayPicker basePath="/admin/financial" activeIso={isDayPeriod(period) ? period.slice(4) : null} maxIso={shopTodayIso()} />
       </div>
 
-      <div className="glass rounded-3xl p-6">
+      <div className="glass rounded-3xl p-5 md:p-6">
         <p className="text-xs font-medium uppercase tracking-[0.2em] text-foreground-muted">Saldo do período</p>
         <p className={`mt-1 text-4xl font-semibold tracking-tight ${report.profit >= 0 ? "text-accent-light" : "text-danger"}`}>
           {formatCurrency(report.profit)}

@@ -34,7 +34,7 @@ export function PortalShell({
   return (
     <div className="flex min-h-screen flex-col pb-20 md:pb-0">
       <SkipLink />
-      <header className="glass sticky top-0 z-30 flex h-16 items-center justify-between px-4 md:px-6">
+      <header className="glass sticky top-0 z-30 flex h-14 items-center justify-between px-4 md:px-6">
         <Link href={`${base}/dashboard`}>
           <CompanyLogo logoUrl={companyLogoUrl} name={companyName} height={30} wide />
         </Link>
@@ -65,9 +65,9 @@ export function PortalShell({
         </div>
       </header>
 
-      <main id="main-content" tabIndex={-1} className="flex-1 px-4 py-6 outline-none md:px-6">{children}</main>
+      <main id="main-content" tabIndex={-1} className="flex-1 px-4 py-4 outline-none md:px-6 md:py-6">{children}</main>
 
-      <nav aria-label="Navegação inferior" className="glass fixed inset-x-0 bottom-0 z-30 flex items-center justify-around py-2 md:hidden">
+      <nav aria-label="Navegação inferior" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 items-center border-t bg-[var(--background-elevated)] pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(190,24,93,0.08)] md:hidden">
         {NAV.map((item) => {
           const active = pathname === item.href || pathname.startsWith(item.href + "/");
           return (
@@ -75,7 +75,7 @@ export function PortalShell({
               key={item.href}
               href={item.href}
               className={cn(
-                "flex flex-col items-center gap-1 rounded-xl px-3 py-1.5 text-[11px] font-medium transition-colors",
+                "flex h-14 flex-col items-center justify-center gap-0.5 whitespace-nowrap text-[11px] font-medium tracking-tight transition-colors",
                 active ? "text-secondary-light" : "text-foreground-muted"
               )}
             >

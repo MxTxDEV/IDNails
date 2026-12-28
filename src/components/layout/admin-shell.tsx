@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Menu, X, LogOut, ShieldAlert } from "lucide-react";
+import Link from "next/link";
+import { LogOut, ShieldAlert } from "lucide-react";
 import { CompanyLogo } from "@/components/company-logo";
 import { SidebarNav } from "./sidebar-nav";
 import { ADMIN_NAV_SECTIONS } from "./nav-config";
@@ -33,8 +33,6 @@ export function AdminShell({
   companyName: string;
   companyLogoUrl: string | null;
 }) {
-  const [mobileOpen, setMobileOpen] = useState(false);
-
   return (
     <div className="flex min-h-screen flex-col">
       <SkipLink />
@@ -61,33 +59,14 @@ export function AdminShell({
         </div>
       </aside>
 
-      {/* Sidebar - mobile */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-40 md:hidden">
-          <div className="anim-overlay-in absolute inset-0 bg-black/60" onClick={() => setMobileOpen(false)} />
-          <aside className="anim-drawer-in glass-strong absolute left-0 top-0 flex h-full w-64 flex-col">
-            <div className="flex h-16 items-center justify-between border-b px-5">
-              <CompanyLogo logoUrl={companyLogoUrl} name={companyName} height={36} wide />
-              <button onClick={() => setMobileOpen(false)} aria-label="Fechar menu" className="text-foreground-muted">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <SidebarNav sections={ADMIN_NAV_SECTIONS} isAdmin={isAdmin} onNavigate={() => setMobileOpen(false)} />
-          </aside>
-        </div>
-      )}
-
       <div className="flex min-h-full min-w-0 flex-1 flex-col">
-        <header className="glass sticky top-0 z-30 flex h-16 items-center justify-between px-4 md:px-6">
-          <button
-            className="rounded-xl p-2 text-foreground-muted hover:bg-[var(--surface-subtle-hover)] md:hidden"
-            onClick={() => setMobileOpen(true)}
-            aria-label="Abrir menu"
-          >
-            <Menu className="h-5 w-5" />
-          </button>
+        <header className="glass sticky top-0 z-30 flex h-14 items-center justify-between px-4 md:h-16 md:px-6">
+          {/* No celular o menu completo fica em "Mais", no rodapé; aqui em cima só a marca. */}
+          <Link href="/admin/dashboard" className="min-w-0 md:hidden" aria-label="Início">
+            <CompanyLogo logoUrl={companyLogoUrl} name={companyName} height={30} wide />
+          </Link>
           <div className="hidden flex-1 md:block" />
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 md:gap-3">
             <CommandPalette />
             <NotificationsBell notifications={notifications} unreadCount={unreadCount} />
             <div className="hidden items-center gap-2 sm:flex">
@@ -96,7 +75,7 @@ export function AdminShell({
               </span>
               <span className="text-sm font-medium text-foreground">{userName}</span>
             </div>
-            <form action={logoutAction}>
+            <form action={logoutAction} className="hidden md:block">
               <button
                 type="submit"
                 className="rounded-xl p-2 text-foreground-muted hover:bg-[var(--surface-subtle-hover)]"
@@ -108,12 +87,12 @@ export function AdminShell({
             </form>
           </div>
         </header>
-        <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 pb-24 outline-none md:px-6 md:pb-6">
+        <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 px-4 py-4 pb-28 outline-none md:px-6 md:py-6">
           {children}
         </main>
       </div>
       </div>
-      <MobileBottomNav isAdmin={isAdmin} onOpenMore={() => setMobileOpen(true)} />
+      <MobileBottomNav isAdmin={isAdmin} userName={userName} roleLabel={roleLabel} />
     </div>
   );
 }

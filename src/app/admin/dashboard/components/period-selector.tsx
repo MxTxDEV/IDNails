@@ -14,7 +14,7 @@ const PERIODS: BaseDashboardPeriod[] = ["today", "7d", "30d", "month"];
 /** Seletor de período — navegação por Link (sem JS), mesma técnica já usada no filtro de /admin/appointments. */
 export function PeriodSelector({ current }: { current: DashboardPeriod }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="scroll-row flex max-w-[calc(100vw-4.5rem)] items-center gap-2 max-md:!mx-0 max-md:!px-0 md:flex-wrap">
       <div className="inline-flex items-center gap-1 rounded-full border bg-[var(--surface-subtle)] p-1">
         {PERIODS.map((p) => (
           <Link

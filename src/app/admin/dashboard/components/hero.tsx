@@ -26,7 +26,7 @@ export function Hero({
   const firstName = userName.split(" ")[0];
 
   return (
-    <div className="glass-strong relative overflow-hidden rounded-3xl px-6 py-10 sm:px-10 sm:py-14">
+    <div className="glass-strong relative overflow-hidden rounded-3xl px-5 py-5 sm:px-10 sm:py-14">
       <div
         className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full opacity-25 blur-[100px]"
         style={{ background: "radial-gradient(circle, var(--secondary) 0%, transparent 70%)" }}
@@ -36,20 +36,20 @@ export function Hero({
         style={{ background: "radial-gradient(circle, var(--secondary-dark) 0%, transparent 70%)" }}
       />
 
-      <div className="relative flex flex-col gap-8">
+      <div className="relative flex flex-col gap-4 sm:gap-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-sm font-medium text-foreground-muted">
               {greeting()}, {firstName}
             </p>
-            <h1 className="mt-1 text-xl font-semibold text-foreground sm:text-2xl">Como está sua manicure agora</h1>
+            <h1 className="text-lg font-semibold text-foreground sm:mt-1 sm:text-2xl">Como está sua manicure agora</h1>
           </div>
           <PeriodSelector current={period} />
         </div>
 
         <div>
           <p className="text-xs font-medium uppercase tracking-[0.2em] text-foreground-muted">Faturamento</p>
-          <p className="mt-2 text-5xl font-semibold tracking-tight text-foreground sm:text-7xl">
+          <p className="mt-1 text-4xl font-semibold tracking-tight text-foreground sm:text-7xl">
             <CountUp value={overview.revenue} format="currency" />
           </p>
           {change !== null && (
@@ -65,7 +65,7 @@ export function Hero({
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-6 border-t pt-6 sm:grid-cols-4">
+        <div className="grid grid-cols-[repeat(4,auto)] justify-between gap-2 border-t pt-4 sm:grid-cols-4 sm:justify-stretch sm:gap-6 sm:pt-6">
           <HeroStat label="Atendimentos" value={String(overview.appointmentsCount)} />
           <HeroStat label="Ocupação" value={`${occupancyPercent}%`} />
           <HeroStat label="Concluídos" value={String(overview.completedCount)} />
@@ -79,8 +79,8 @@ export function Hero({
 function HeroStat({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{value}</p>
-      <p className="mt-0.5 text-xs font-medium uppercase tracking-wide text-foreground-muted">{label}</p>
+      <p className="text-xl font-semibold tracking-tight text-foreground sm:text-3xl">{value}</p>
+      <p className="mt-0.5 text-[11px] font-medium text-foreground-muted sm:text-xs sm:uppercase sm:tracking-wide">{label}</p>
     </div>
   );
 }
