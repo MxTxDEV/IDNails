@@ -18,7 +18,7 @@ export function BuyBar() {
       setVisible(onScreen.size === 0);
       // Margem: só conta como "na tela" quando os botões da seção estão de fato visíveis, não só a beirada dela.
     }, { rootMargin: "-80px 0px" });
-    document.querySelectorAll("[data-has-buy]").forEach((el) => observer.observe(el));
+    document.querySelectorAll("[data-has-buy], [data-hide-buy]").forEach((el) => observer.observe(el));
     return () => observer.disconnect();
   }, []);
 

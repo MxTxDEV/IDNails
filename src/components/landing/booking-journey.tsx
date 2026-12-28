@@ -1,8 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUpRight, Check, CalendarCheck2, Bell, Scissors, UserRound, Link2, Clock3, ListChecks } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { ArrowDown, ArrowUpRight, Check, CalendarCheck2, Bell, Scissors, UserRound, Link2, Clock3, ListChecks, Wallet, Package, MessageCircle } from "lucide-react";
 import { CountUp } from "./landing-motion";
 
 const STEPS = [
@@ -69,141 +69,175 @@ const STEPS = [
     alt: "Agenda real de demonstração da manicure com o novo atendimento das 14h15",
     icon: Bell,
   },
+  {
+    title: "A confirmação chega no WhatsApp",
+    short: "Lembretes automáticos",
+    copy: "Ao confirmar o horário, a manicure pode avisar a cliente pelo WhatsApp conectado. Configure lembretes antes do atendimento para que ela também consiga confirmar presença.",
+    hint: "Configure o horário e o texto da mensagem",
+    image: "tela-whatsapp.webp",
+    alt: "Prévia do recurso de lembretes pelo WhatsApp",
+    icon: MessageCircle,
+  },
+  {
+    title: "O financeiro acompanha a rotina",
+    short: "Entradas e saídas",
+    copy: "Depois que o atendimento é concluído e o pagamento é registrado, o financeiro reúne entradas, despesas e saldo do período.",
+    hint: "Agendamento não é receita até registrar o pagamento",
+    image: "tela-dinheiro.webp",
+    alt: "Tela demonstrativa do financeiro do ID Nails, com entradas e saídas",
+    icon: Wallet,
+  },
+  {
+    title: "Até os materiais ficam sob controle",
+    short: "Estoque",
+    copy: "Cadastre os produtos, acompanhe o estoque e veja os alertas de saldo baixo para planejar as compras. As vendas dão baixa quando o controle está habilitado.",
+    hint: "Estoque integrado ao PDV",
+    image: "tela-estoque.webp",
+    alt: "Tela demonstrativa do controle de estoque do ID Nails",
+    icon: Package,
+  },
 ] as const;
+
+type Step = (typeof STEPS)[number];
+
+const THEMES = [
+  { bg: "#fff4f8", glow: "#f3c7d9", accent: "#be185d" },
+  { bg: "#f9e8ee", glow: "#efbcd1", accent: "#a01655" },
+  { bg: "#fff0e8", glow: "#f5c5b6", accent: "#a21e55" },
+  { bg: "#fce1ec", glow: "#f2a9c8", accent: "#a81552" },
+  { bg: "#fff6f9", glow: "#eec1d5", accent: "#9d174d" },
+  { bg: "#eaf7f3", glow: "#bcdfd3", accent: "#176e64" },
+  { bg: "#f8e6ef", glow: "#e9b9d2", accent: "#a91655" },
+  { bg: "#e5f3ee", glow: "#c0e3d6", accent: "#0d766a" },
+  { bg: "#fff3e9", glow: "#f2cdb8", accent: "#a34340" },
+  { bg: "#4a1435", glow: "#8b3a60", accent: "#f3a7c4" },
+] as const;
+
+function imagePath(step: Step) {
+  return step.image.startsWith("tela-") ? `/site/${step.image}` : `/site/agendamento/${step.image}`;
+}
+
+function SceneText({ step, index }: { step: Step; index: number }) {
+  const Icon = step.icon;
+  return (
+    <div className="booking-scene-copy">
+      <p className="booking-scene-kicker"><Icon size={20} strokeWidth={1.65} aria-hidden="true" />{index < 7 ? "AGENDAMENTO ONLINE" : "DEPOIS DO AGENDAMENTO"} <span>·</span> {step.short}</p>
+      <h3 className="font-display">{step.title}</h3>
+      <p className="booking-scene-description">{step.copy}</p>
+      {index === 2 && <div className="booking-scene-price">
+        <div><small>Exemplo de serviço</small><strong>Esmaltação em Gel</strong></div>
+        <span className="font-display">R$ <CountUp value="80,00" /></span>
+      </div>}
+      <p className="booking-scene-hint"><Check size={16} aria-hidden="true" /> {step.hint}</p>
+    </div>
+  );
+}
 
 export function BookingJourney() {
   const [active, setActive] = useState(0);
-  const cards = useRef<(HTMLElement | null)[]>([]);
+  const track = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
-  const section = useRef<HTMLElement>(null);
 
   useEffect(() => {
+    const el = track.current;
+    if (!el) return;
     let pending = 0;
-    const mobile = window.matchMedia("(max-width: 767px)");
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce), (max-height: 480px) and (orientation: landscape)");
     function measure() {
       pending = 0;
-      const body = section.current;
-      if (!body) return;
-      const bounds = body.getBoundingClientRect();
-      if (bounds.top > window.innerHeight || bounds.bottom < 0) return;
-      const line = mobile.matches
-        ? Math.min(window.innerHeight - 76, Math.max(window.innerHeight * 0.56, (stage.current?.getBoundingClientRect().bottom || 0) + 54))
-        : window.innerHeight * 0.53;
-      let next = 0;
-      for (let i = 0; i < cards.current.length; i++) {
-        const rect = cards.current[i]?.getBoundingClientRect();
-        if (rect && rect.top <= line) next = i;
-      }
+      if (!el || reduce.matches) return;
+      const box = el.getBoundingClientRect();
+      const viewport = stage.current?.offsetHeight || window.innerHeight;
+      const range = Math.max(1, box.height - viewport);
+      const progress = Math.min(1, Math.max(0, -box.top / range));
+      // Cada faixa do scroll controla a cena inteira, em ambas as direções.
+      const next = Math.min(STEPS.length - 1, Math.floor(progress * STEPS.length));
       setActive((prev) => prev === next ? prev : next);
     }
     function queue() {
       if (!pending) pending = requestAnimationFrame(measure);
     }
-    queue();
+    function preference() {
+      if (!el) return;
+      if (reduce.matches) delete el.dataset.scrollReady;
+      else el.dataset.scrollReady = "true";
+      queue();
+    }
+    preference();
     window.addEventListener("scroll", queue, { passive: true });
     window.addEventListener("resize", queue, { passive: true });
     window.addEventListener("pageshow", queue);
+    reduce.addEventListener("change", preference);
     return () => {
       window.removeEventListener("scroll", queue);
       window.removeEventListener("resize", queue);
       window.removeEventListener("pageshow", queue);
+      reduce.removeEventListener("change", preference);
+      delete el.dataset.scrollReady;
       if (pending) cancelAnimationFrame(pending);
     };
   }, []);
 
-  function jump(i: number, event: React.MouseEvent<HTMLAnchorElement>) {
-    const card = cards.current[i];
-    if (!card || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    const isMobile = window.matchMedia("(max-width: 767px)").matches;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const offset = isMobile ? (stage.current?.offsetHeight || 300) + 22 : window.innerHeight * 0.26;
-    window.scrollTo({ top: Math.max(0, window.scrollY + card.getBoundingClientRect().top - offset), behavior: reduced ? "auto" : "smooth" });
-  }
-
   const step = STEPS[active];
+  const theme = THEMES[active];
   return (
-    <section id="como-agendar" ref={section} className="booking-journey scroll-mt-4">
-      <div className="mx-auto max-w-6xl px-5 sm:px-8">
-        <header data-reveal className="booking-intro">
-          <span className="booking-eyebrow"><span className="booking-eyebrow-dot" /> DO LINK AO ATENDIMENTO</span>
-          <h2 className="font-display">Sua cliente agenda.<br /><span>Você continua atendendo.</span></h2>
-          <p>Role para acompanhar um agendamento do começo ao fim. Veja as telas reais do ID Nails, na mesma ordem em que a cliente usa.</p>
-          <div className="booking-scroll-cue"><ArrowDown size={15} aria-hidden="true" /> Role para ver cada etapa</div>
-        </header>
+    <section id="como-agendar" className="booking-journey scroll-mt-0">
+      <header data-reveal className="booking-intro mx-auto max-w-6xl px-5 sm:px-8">
+        <span className="booking-eyebrow"><span className="booking-eyebrow-dot" /> DO LINK AO ATENDIMENTO</span>
+        <h2 className="font-display">Sua cliente agenda.<br /><span>Você continua atendendo.</span></h2>
+        <p>Veja o sistema acontecendo, do primeiro toque até o atendimento e a gestão do salão.</p>
+        <div className="booking-scroll-cue"><ArrowDown size={15} aria-hidden="true" /> Continue rolando a página</div>
+      </header>
 
-        <div className="booking-story">
-          <div ref={stage} className="booking-visual" aria-label="Demonstração visual do agendamento">
-            <div className="booking-visual-meta">
-              <div>
-                <span className="booking-demo-label"><span className="booking-eyebrow-dot" /> DEMONSTRAÇÃO</span>
-                <p className="font-display booking-visual-title">{step.short}</p>
-              </div>
-              <span className="booking-step-counter"><strong>{String(active + 1).padStart(2, "0")}</strong> / {String(STEPS.length).padStart(2, "0")}</span>
-            </div>
-            <div className="booking-phone">
-              <div className="booking-phone-screen">
-                {STEPS.map((s, i) => (
-                  <Image
-                    key={s.image}
-                    src={`/site/agendamento/${s.image}`}
-                    width={780}
-                    height={1600}
-                    sizes="(min-width: 768px) 295px, 190px"
-                    alt={i === active ? s.alt : ""}
-                    aria-hidden={i !== active}
-                    loading={i === 0 ? "eager" : "lazy"}
-                    className={`booking-shot ${i === active ? "is-active" : ""}`}
-                  />
-                ))}
-              </div>
-            </div>
-            <div className="booking-progress" aria-hidden="true"><span style={{ width: `${((active + 1) / STEPS.length) * 100}%` }} /></div>
-            <nav aria-label="Etapas da demonstração" className="booking-dots">
-              {STEPS.map((s, i) => (
-                <a
-                  key={s.image}
-                  href={`#agendamento-passo-${i + 1}`}
-                  onClick={(e) => jump(i, e)}
-                  aria-label={`Etapa ${i + 1}: ${s.short}`}
-                  aria-current={i === active ? "step" : undefined}
-                  className={i === active ? "is-active" : i < active ? "is-done" : ""}
-                >{i < active ? <Check size={13} aria-hidden="true" /> : i + 1}</a>
-              ))}
-            </nav>
-            <p className="booking-disclaimer">Telas reais • dados fictícios</p>
+      <div ref={track} className="booking-scroll-track" style={{ "--scene-count": STEPS.length } as CSSProperties}>
+        <div
+          ref={stage}
+          data-hide-buy
+          className={`booking-fullscreen ${active === STEPS.length - 1 ? "is-dark" : ""}`}
+          style={{ "--scene-bg": theme.bg, "--scene-glow": theme.glow, "--scene-ink": theme.accent } as CSSProperties}
+          aria-label="Agendamento passo a passo, controlado pela rolagem"
+        >
+          <div className="booking-fullscreen-top">
+            <span className="booking-demo-label"><span className="booking-eyebrow-dot" /> ID NAILS · EM AÇÃO</span>
+            <span className="booking-step-counter"><strong>{String(active + 1).padStart(2, "0")}</strong> / {String(STEPS.length).padStart(2, "0")}</span>
           </div>
-
-          <ol className="booking-steps">
-            {STEPS.map((s, i) => {
-              const Icon = s.icon;
-              return (
-                <li key={s.image} className={`booking-step ${i === active ? "is-active" : ""}`} id={`agendamento-passo-${i + 1}`} ref={(el) => { cards.current[i] = el; }}>
-                  <article className="booking-step-card">
-                    <div className="booking-step-heading">
-                      <span className="booking-step-icon"><Icon size={23} strokeWidth={1.7} aria-hidden="true" /></span>
-                      <span className="booking-step-label">ETAPA {String(i + 1).padStart(2, "0")}</span>
-                    </div>
-                    <h3 className="font-display">{s.title}</h3>
-                    <p>{s.copy}</p>
-                    {i === 2 && (
-                      <div className="booking-example-price">
-                        <div><small>Exemplo de serviço</small><strong>Esmaltação em Gel</strong></div>
-                        <span className="font-display">R$ <CountUp value="80,00" /></span>
-                      </div>
-                    )}
-                    <span className="booking-hint"><Check size={15} aria-hidden="true" />{s.hint}</span>
-                  </article>
-                </li>
-              );
-            })}
-          </ol>
+          <div className="booking-scene-number" aria-hidden="true" key={`number-${active}`}>{String(active + 1).padStart(2, "0")}</div>
+          <div className="booking-fullscreen-body">
+            <div className="booking-scene-transition" key={`copy-${active}`}><SceneText step={step} index={active} /></div>
+            <div className="booking-fullscreen-media">
+              <div className="booking-fullscreen-device">
+                <div className="booking-fullscreen-screen">
+                  {STEPS.map((s, i) => (
+                    <Image key={s.image} src={imagePath(s)} width={780} height={1600}
+                      alt={i === active ? s.alt : ""} aria-hidden={i !== active}
+                      sizes="(min-width: 768px) 350px, 230px" loading="lazy"
+                      className={`booking-shot ${i === active ? "is-active" : ""}`} />
+                  ))}
+                </div>
+              </div>
+              <span className="booking-disclaimer">{active < 7 ? "Telas reais · dados fictícios" : "Demonstração dos recursos"}</span>
+            </div>
+          </div>
+          <div className="booking-fullscreen-bottom">
+            <div className="booking-progress-label"><span>{step.short}</span><span><ArrowDown size={14} aria-hidden="true" /> {active === STEPS.length - 1 ? "Continue rolando" : "Role para continuar"}</span></div>
+            <div className="booking-fullscreen-progress" aria-hidden="true">
+              {STEPS.map((s, i) => <span key={s.image} className={i <= active ? "is-filled" : ""} />)}
+            </div>
+          </div>
         </div>
 
-        <div data-reveal className="booking-end">
-          <div><p>UMA ROTINA MAIS SIMPLES</p><h3 className="font-display">Menos mensagens. Mais tempo para atender.</h3></div>
-          <a href="#planos">Conhecer os planos <ArrowUpRight size={18} aria-hidden="true" /></a>
-        </div>
+        {/* Sem JavaScript ou com movimento reduzido, todas as cenas permanecem acessíveis em rolagem normal. */}
+        <ol className="booking-static-scenes">
+          {STEPS.map((s, i) => <li key={s.image} style={{ "--scene-bg": THEMES[i].bg, "--scene-ink": THEMES[i].accent } as CSSProperties} className={i === STEPS.length - 1 ? "is-dark" : ""}>
+            <div><span className="booking-demo-label">ETAPA {String(i + 1).padStart(2, "0")}</span><SceneText step={s} index={i} /></div>
+            <div className="booking-static-screen"><Image src={imagePath(s)} width={780} height={1600} alt={s.alt} sizes="(min-width: 768px) 270px, 200px" loading="lazy" /><span className="booking-disclaimer">Demonstração do sistema</span></div>
+          </li>)}
+        </ol>
+      </div>
+
+      <div data-reveal className="booking-end mx-auto max-w-6xl">
+        <div><p>UMA ROTINA MAIS SIMPLES</p><h3 className="font-display">Menos mensagens. Mais tempo para atender.</h3></div>
+        <a href="#planos">Conhecer os planos <ArrowUpRight size={18} aria-hidden="true" /></a>
       </div>
     </section>
   );
