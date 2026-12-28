@@ -15,10 +15,10 @@ const PROOFS = [
 export function SocialProof() {
   return (
     <section id="depoimentos" className="py-14 sm:py-24">
-      <h2 className="mx-auto max-w-6xl px-5 font-display text-3xl font-bold leading-tight sm:px-8 sm:text-5xl">O que muda no seu dia a dia</h2>
+      <h2 data-reveal className="mx-auto max-w-6xl px-5 font-display text-3xl font-bold leading-tight sm:px-8 sm:text-5xl">O que muda no seu dia a dia</h2>
       <ul className="scroll-row mt-7 flex snap-x snap-mandatory gap-4 max-md:!mx-0 max-md:!px-5 md:mx-auto md:mt-10 md:grid md:max-w-6xl md:grid-cols-3 md:gap-6 md:px-8">
         {PROOFS.map((p) => (
-          <li key={p.image} className="w-[78%] max-w-[320px] snap-center md:w-auto md:max-w-none">
+          <li data-reveal key={p.image} className="w-[78%] max-w-[320px] snap-center md:w-auto md:max-w-none">
             <figure>
               <Image src={p.image} alt={p.alt} width={780} height={940} sizes="(min-width: 768px) 360px, 78vw" className="w-full rounded-2xl border border-[var(--ic-border)]" />
               {!p.real && <figcaption className="mt-2 text-xs text-[var(--ic-muted)]">Conversa ilustrativa</figcaption>}

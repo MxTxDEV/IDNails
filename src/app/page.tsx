@@ -7,6 +7,8 @@ import { BrandLogo } from "@/components/brand-logo";
 import { BuyBar } from "@/components/landing/buy-bar";
 import { Phone, ScreenRack } from "@/components/landing/screen-rack";
 import { SocialProof } from "@/components/landing/social-proof";
+import { BookingJourney } from "@/components/landing/booking-journey";
+import { CountUp, CurrencyText, LandingMotion } from "@/components/landing/landing-motion";
 import { PLANS, whatsappLink } from "@/lib/plans";
 
 const gabarito = Gabarito({ subsets: ["latin"], variable: "--font-gabarito", display: "swap" });
@@ -65,6 +67,7 @@ export default function LandingPage() {
       <header className={`${wrap} flex h-16 items-center justify-between`}>
         <BrandLogo height={36} />
         <nav aria-label="Principal" className="flex items-center text-sm font-semibold">
+          <a href="#como-agendar" className="hidden h-11 items-center px-4 sm:flex">Como funciona</a>
           <a href="#planos" className="hidden h-11 items-center px-4 sm:flex">
             Planos
           </a>
@@ -74,9 +77,10 @@ export default function LandingPage() {
         </nav>
       </header>
 
+      <LandingMotion />
       <main>
         <section data-has-buy className={`${wrap} grid items-center gap-10 pb-14 pt-5 md:grid-cols-[1.15fr_1fr] md:gap-8 md:pb-20 md:pt-10`}>
-          <div>
+          <div data-reveal>
             <p className="text-sm font-semibold text-[var(--ic-red)] sm:text-base">Sistema para manicures e studios de unhas</p>
             <h1 className="mt-3 font-display text-[2.7rem] font-extrabold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
               <span className="block">Você faz a unha.</span> A agenda se marca sozinha.
@@ -89,20 +93,20 @@ export default function LandingPage() {
                 href={PLANS.anual.checkoutHref}
                 className="flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-[var(--ic-red)] px-5 font-semibold text-white transition-colors hover:bg-[var(--ic-red-dark)]"
               >
-                Assinar o anual <span className="font-display text-lg font-bold">R$ {PLANS.anual.monthly}/mês</span>
+                Assinar o anual <span className="font-display text-lg font-bold">R$ <CountUp value={PLANS.anual.monthly} />/mês</span>
               </a>
               <a
                 href={PLANS.mensal.checkoutHref}
                 className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-[var(--ic-border-strong)] bg-white px-5 font-semibold transition-colors hover:bg-[var(--ic-card-hover)]"
               >
-                Assinar o mensal <span className="font-display text-lg font-bold">R$ {PLANS.mensal.monthly}/mês</span>
+                Assinar o mensal <span className="font-display text-lg font-bold">R$ <CountUp value={PLANS.mensal.monthly} />/mês</span>
               </a>
-              <p className="text-sm text-[var(--ic-muted)]">No anual você paga uma vez: R$ 358,80.</p>
+              <p className="text-sm text-[var(--ic-muted)]"><CurrencyText value={`No anual você paga uma vez: R$ ${(PLANS.anual.chargeCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`} /></p>
             </div>
           </div>
 
           {/* Mão no celular: a agenda aberta e a confirmação chegando */}
-          <div className="relative mx-auto h-[430px] w-full max-w-[340px] overflow-hidden md:h-auto md:overflow-visible">
+          <div data-reveal className="relative mx-auto h-[430px] w-full max-w-[340px] overflow-hidden md:h-auto md:overflow-visible">
             <Phone polish="#b3164a" className="mx-auto w-[262px] md:w-[290px]">
               <Image src="/site/tela-agenda.webp" alt="Agenda do dia no IDNails aberta no celular" width={780} height={1600} priority sizes="290px" className="h-full w-full" />
             </Phone>
@@ -112,22 +116,24 @@ export default function LandingPage() {
           </div>
         </section>
 
+        <BookingJourney />
+
         <section id="telas" className="bg-white py-14 sm:py-24">
           <div className={wrap}>
-            <h2 className={`${h2} mb-6 md:mb-10`}>Escolha uma cor e veja por dentro</h2>
-            <ScreenRack />
+            <h2 data-reveal className={`${h2} mb-6 md:mb-10`}>Escolha uma cor e veja por dentro</h2>
+            <div data-reveal><ScreenRack /></div>
           </div>
         </section>
 
         <section className={`${wrap} grid gap-8 py-14 sm:py-24 md:grid-cols-[1fr_1.1fr] md:gap-16`}>
           <div>
-            <h2 className={h2}>Uma segunda-feira com o IDNails</h2>
-            <Image src="/site/tela-desktop.webp" alt="A mesma agenda aberta no computador, com uma coluna para cada profissional" width={2560} height={1520} sizes="(min-width: 768px) 520px, 100vw" className="mt-8 hidden rounded-2xl border border-[var(--ic-border)] md:block" />
+            <h2 data-reveal className={h2}>Uma segunda-feira com o IDNails</h2>
+            <Image data-reveal src="/site/tela-desktop.webp" alt="A mesma agenda aberta no computador, com uma coluna para cada profissional" width={2560} height={1520} sizes="(min-width: 768px) 520px, 100vw" className="mt-8 hidden rounded-2xl border border-[var(--ic-border)] md:block" />
             <p className="mt-3 hidden text-sm text-[var(--ic-muted)] md:block">No computador, cada profissional tem a própria coluna.</p>
           </div>
           <ol>
             {DAY.map((step) => (
-              <li key={step.time} className="grid grid-cols-[4rem_1fr] gap-3 border-t border-[var(--ic-border)] py-4 first:border-t-0 first:pt-0 sm:grid-cols-[5.5rem_1fr] sm:py-6 sm:first:pt-1">
+              <li data-reveal key={step.time} className="grid grid-cols-[4rem_1fr] gap-3 border-t border-[var(--ic-border)] py-4 first:border-t-0 first:pt-0 sm:grid-cols-[5.5rem_1fr] sm:py-6 sm:first:pt-1">
                 <span className="font-display text-xl font-bold tabular-nums text-[var(--ic-red)] sm:text-2xl">{step.time}</span>
                 <p className="text-base leading-relaxed sm:text-lg">{step.text}</p>
               </li>
@@ -139,14 +145,14 @@ export default function LandingPage() {
 
         <section id="planos" data-has-buy className="scroll-mt-4 bg-[#4a1435] py-14 text-white sm:py-24">
           <div className={wrap}>
-            <h2 className={h2}>Os dois planos têm tudo. Muda só como você paga.</h2>
+            <h2 data-reveal className={h2}>Os dois planos têm tudo. Muda só como você paga.</h2>
             <div className="mt-8 grid gap-4 md:mt-12 md:grid-cols-2 md:gap-6">
               <PlanCard plan={PLANS.anual} featured />
               <PlanCard plan={PLANS.mensal} />
             </div>
             <ul className="mt-8 grid gap-x-8 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-3">
               {INCLUDED.map((item) => (
-                <li key={item} className="flex gap-2.5 text-[15px]">
+                <li data-reveal key={item} className="flex gap-2.5 text-[15px]">
                   <Check className="mt-0.5 h-5 w-5 shrink-0 text-[#f3a7c4]" strokeWidth={2.5} aria-hidden /> {item}
                 </li>
               ))}
@@ -155,10 +161,10 @@ export default function LandingPage() {
         </section>
 
         <section id="duvidas" className="mx-auto max-w-3xl px-5 py-14 sm:px-8 sm:py-24">
-          <h2 className={h2}>Dúvidas antes de assinar</h2>
+          <h2 data-reveal className={h2}>Dúvidas antes de assinar</h2>
           <div className="mt-6 border-t border-[var(--ic-border)]">
             {FAQ.map((item) => (
-              <details key={item.q} className="group border-b border-[var(--ic-border)]">
+              <details data-reveal key={item.q} className="group border-b border-[var(--ic-border)]">
                 <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 text-base font-semibold sm:text-lg [&::-webkit-details-marker]:hidden">
                   {item.q}
                   <ChevronDown className="h-5 w-5 shrink-0 text-[var(--ic-red)] transition-transform group-open:rotate-180" aria-hidden />
@@ -202,17 +208,17 @@ export default function LandingPage() {
 
 function PlanCard({ plan, featured = false }: { plan: (typeof PLANS)[keyof typeof PLANS]; featured?: boolean }) {
   return (
-    <div className={`flex flex-col rounded-3xl p-6 sm:p-8 ${featured ? "bg-white text-[var(--ic-white)]" : "ring-1 ring-inset ring-white/30"}`}>
+    <div data-reveal className={`flex flex-col rounded-3xl p-6 sm:p-8 ${featured ? "bg-white text-[var(--ic-white)]" : "ring-1 ring-inset ring-white/30"}`}>
       <div className="flex items-center justify-between gap-3">
         <h3 className="font-display text-xl font-bold">{plan.name}</h3>
-        {plan.saving && <span className="rounded-full bg-[#fde3ec] px-3 py-1 text-[13px] font-semibold text-[var(--ic-red-dark)]">{plan.saving}</span>}
+        {plan.saving && <span className="rounded-full bg-[#fde3ec] px-3 py-1 text-[13px] font-semibold text-[var(--ic-red-dark)]"><CurrencyText value={plan.saving} /></span>}
       </div>
       <p className="mt-4 flex items-baseline gap-1.5 font-display">
         <span className="text-xl font-bold">R$</span>
-        <span className="text-6xl font-extrabold tracking-tight sm:text-7xl">{plan.monthly}</span>
+        <span className="text-6xl font-extrabold tracking-tight sm:text-7xl"><CountUp value={plan.monthly} /></span>
         <span className="text-lg font-semibold">/mês</span>
       </p>
-      <p className={`mt-1.5 text-[15px] ${featured ? "text-[var(--ic-muted)]" : "text-white/80"}`}>{plan.billing}</p>
+      <p className={`mt-1.5 text-[15px] ${featured ? "text-[var(--ic-muted)]" : "text-white/80"}`}><CurrencyText value={plan.billing} /></p>
       <a
         href={plan.checkoutHref}
         className={`mt-6 flex h-14 items-center justify-center rounded-2xl text-lg font-semibold transition-colors ${
