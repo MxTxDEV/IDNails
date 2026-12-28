@@ -1,0 +1,1 @@
+const m=document.createElement('script');m.type='importmap';m.textContent=JSON.stringify({imports:{three:'./three/three.module.js','three/addons/':'./jsm/','whorl-hand':'./wh/src/index.js','whorl-three':'./whorl/dist/whorl.js'}});document.head.append(m);
