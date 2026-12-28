@@ -4,9 +4,10 @@ import { hhmmToMinutes, type Interval } from "@/lib/quick-slots";
  * Dias marcados na agenda (feriado, folga, fora de expediente e compromisso) — parte PURA (sem banco), usada pelo
  * motor de disponibilidade, pelo calendário e pela tela de marcação.
  *
- * COMPROMISSO (`REMINDER` no banco; antes se chamava "lembrete") é diferente dos outros: é uma anotação pessoal na agenda (nome do compromisso, dia e,
- * se quiser, o horário). Ele NÃO fecha nada — não bloqueia agendamento, não entra na disponibilidade e não
- * pinta os atendimentos. Vários compromissos podem existir no mesmo dia.
+ * COMPROMISSO (`REMINDER` no banco; antes se chamava "lembrete") é uma anotação na agenda (nome, dia e, se
+ * quiser, o horário). Por padrão não fecha nada. Com horário de início e fim e `blocksSlot` ligado, ele BLOQUEIA
+ * essa janela como o "fora de expediente": ninguém agenda ali, para a manicure toda ou para o profissional da
+ * marca. Vários compromissos podem existir no mesmo dia.
  */
 
 export const MARK_KINDS = ["HOLIDAY", "DAY_OFF", "OUT_OF_HOURS", "REMINDER"] as const;
@@ -23,11 +24,15 @@ export const MARK_HINT: Record<MarkKind, string> = {
   HOLIDAY: "A manicure não abre. Ninguém consegue agendar nesse dia.",
   DAY_OFF: "Folga da manicure toda ou de um profissional específico.",
   OUT_OF_HOURS: "Dia ou horário fora do expediente (evento, manutenção, reunião…).",
-  REMINDER: "Seu compromisso na agenda (dentista, reunião, fornecedor…), com dia e horário. Não bloqueia agendamentos.",
+  REMINDER: "Seu compromisso na agenda (dentista, reunião, fornecedor…). Com início e fim, pode bloquear esse horário para ninguém agendar.",
 };
 
-/** Só compromisso NÃO fecha a agenda; feriado, folga e fora de expediente fecham (o dia todo ou uma janela). */
+/** Feriado, folga e fora de expediente sempre fecham a agenda; compromisso só quando está marcado para bloquear. */
 export const isBlockingKind = (kind: string) => kind !== "REMINDER";
+
+/** Esta marca fecha a agenda? Compromisso só fecha se `blocksSlot` está ligado e há janela (início e fim). */
+export const isBlockingMark = (mark: Pick<MarkLike, "kind" | "blocksSlot" | "startTime" | "endTime">) =>
+  isBlockingKind(mark.kind) || (Boolean(mark.blocksSlot) && hasWindow(mark));
 
 /** Cores de cada tipo (mini calendário, calendário e legenda) — as mesmas em todo lugar. */
 export const MARK_COLOR: Record<MarkKind, { dot: string; cell: string; chip: string; text: string; ring: string; top: string; fill: string; band: string; block: string; row: string }> = {
@@ -138,6 +143,10 @@ export type MarkLike = {
   endTime: string | null;
   /** Compromisso que se repete (WEEKLY | MONTHLY): o texto ganha o sinal ↻. */
   recurrence?: string | null;
+  /** Compromisso que bloqueia o horário (só vale com início e fim). */
+  blocksSlot?: boolean;
+  /** Compromisso privado: o motivo mostrado a outras pessoas não revela o nome. */
+  isPrivate?: boolean;
 };
 
 export const isMarkKind = (value: string): value is MarkKind => (MARK_KINDS as readonly string[]).includes(value);
@@ -161,10 +170,12 @@ export function closuresFor(marks: MarkLike[], professionalId: string): { wholeD
   let wholeDay: string | null = null;
   const windows: (Interval & { reason: string; kind: string })[] = [];
   for (const mark of marks) {
-    if (!isBlockingKind(mark.kind)) continue;
+    if (!isBlockingMark(mark)) continue;
     if (!appliesToProfessional(mark, professionalId)) continue;
     if (hasWindow(mark)) {
-      windows.push({ start: hhmmToMinutes(mark.startTime as string), end: hhmmToMinutes(mark.endTime as string), reason: markReason(mark), kind: mark.kind });
+      // O motivo aparece para quem vê a agenda do profissional: compromisso privado não revela o nome.
+      const reason = markReason(mark.isPrivate ? { ...mark, title: null } : mark);
+      windows.push({ start: hhmmToMinutes(mark.startTime as string), end: hhmmToMinutes(mark.endTime as string), reason, kind: mark.kind });
     } else {
       wholeDay = wholeDay ?? markReason(mark);
     }
@@ -191,7 +202,8 @@ export function validateMarkWindow(startTime: string | null | undefined, endTime
  * Erro (pt-BR) se o horário do compromisso não faz sentido; null se ok. Diferente do "fora de expediente", aqui o
  * horário é opcional e pode ser só o início ("14:00"); com fim, ele precisa ser depois do início.
  */
-export function validateReminderTime(startTime: string | null | undefined, endTime: string | null | undefined): string | null {
+export function validateReminderTime(startTime: string | null | undefined, endTime: string | null | undefined, blocks = false): string | null {
+  if (blocks && (!startTime || !endTime)) return "Para bloquear o horário, informe o início e o fim.";
   if (!startTime && !endTime) return null;
   if (!startTime) return "Informe o horário de início (ou deixe em branco para o dia todo).";
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime)) return "Horário inválido.";
@@ -212,7 +224,7 @@ export function markKindForAppointment(
 ): MarkKind | null {
   if (!marks?.length) return null;
   const hit = marks.filter((m) => {
-    if (!isBlockingKind(m.kind)) return false;
+    if (!isBlockingMark(m)) return false;
     if (!appliesToProfessional(m, appt.professionalId)) return false;
     if (!hasWindow(m)) return true;
     const start = hhmmToMinutes(m.startTime as string);

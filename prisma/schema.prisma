@@ -925,6 +925,9 @@ model CalendarDayMark {
   recurrenceEnd   DateTime? @map("recurrence_end") @db.Date
   /// Datas (YYYY-MM-DD) apagadas só naquele dia, sem encerrar a série.
   skipDates       String[]  @default([]) @map("skip_dates")
+  /// Só em REMINDER (compromisso) com janela startTime–endTime: true = bloqueia esse horário na agenda (ninguém
+  /// consegue agendar), para a manicure toda ou para o profissional da marca. false = só anotação.
+  blocksSlot      Boolean  @default(false) @map("blocks_slot")
   /// Só em REMINDER (compromisso): true = só quem criou enxerga (nem o administrador vê o de outro).
   isPrivate       Boolean  @default(false) @map("is_private")
   createdByUserId String?  @map("created_by_user_id")

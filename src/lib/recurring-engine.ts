@@ -5,6 +5,7 @@ import type { Professional, Customer, RecurringAppointment, RecurringAppointment
 import { dateOnly, timeOnDate } from "@/lib/availability";
 import { resolveBreak } from "@/lib/availability-helpers";
 import { closuresFor } from "@/lib/day-marks";
+import { findBlockingMarksOnDay } from "@/lib/day-marks-query";
 import { generateOccurrenceDates, firstIndexAfter, MAX_SERIES_DATES, RECURRING_GENERATION_HORIZON_MONTHS, describeSeries } from "@/lib/recurring-helpers";
 import { createAppointmentCore, cancelAppointmentCore } from "@/actions/appointments";
 import { joinWaitlistCore, cancelWaitlistEntryCore } from "@/actions/waitlist";
@@ -71,9 +72,7 @@ export async function previewOccurrenceAvailability(professionalId: string, star
   // Feriado / folga / fora de expediente marcado na agenda: dia fechado = fora do expediente; janela = bloqueio.
   const professionalRow = await prisma.professional.findUnique({ where: { id: professionalId }, select: { companyId: true } });
   if (professionalRow) {
-    const marks = await prisma.calendarDayMark.findMany({
-      where: { companyId: professionalRow.companyId, date: day, OR: [{ professionalId: null }, { professionalId }] },
-    });
+    const marks = await findBlockingMarksOnDay(prisma, professionalRow.companyId, professionalId, day);
     const closures = closuresFor(marks, professionalId);
     if (closures.wholeDay) return "OUTSIDE_WORKING_HOURS";
     const startMin = startTime.getUTCHours() * 60 + startTime.getUTCMinutes();

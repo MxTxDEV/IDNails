@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appliesToProfessional, closuresFor, dominantKind, hasWindow, isBlockingKind, markKindForAppointment, markReason, nextOccurrence, occurrencesInRange, validateMarkWindow, validateReminderTime } from "../day-marks";
+import { appliesToProfessional, closuresFor, dominantKind, hasWindow, isBlockingKind, isBlockingMark, markKindForAppointment, markReason, nextOccurrence, occurrencesInRange, validateMarkWindow, validateReminderTime } from "../day-marks";
 
 const mark = (over: Partial<Parameters<typeof markReason>[0]> = {}) => ({ kind: "HOLIDAY", professionalId: null, title: null, startTime: null, endTime: null, ...over });
 
@@ -148,6 +148,50 @@ describe("markKindForAppointment", () => {
       expect(nextOccurrence(rule({ skipDates: ["2026-12-21"] }), "2026-12-15")).toBe("2026-12-28");
       expect(nextOccurrence(rule({ recurrenceEnd: "2026-12-20" }), "2026-12-15")).toBeNull();
       expect(nextOccurrence(rule({ recurrence: "MONTHLY" }), "2027-02-15")).toBe("2027-03-14");
+    });
+  });
+
+  describe("compromisso que bloqueia o horário", () => {
+    const block = (over = {}) => mark({ kind: "REMINDER", title: "Dentista", startTime: "14:00", endTime: "15:30", blocksSlot: true, ...over });
+
+    it("só fecha com blocksSlot ligado E janela completa", () => {
+      expect(isBlockingMark(block())).toBe(true);
+      expect(isBlockingMark(block({ blocksSlot: false }))).toBe(false);
+      expect(isBlockingMark(block({ endTime: null }))).toBe(false);
+      expect(isBlockingMark(block({ startTime: null, endTime: null }))).toBe(false);
+      expect(isBlockingMark(mark({ kind: "HOLIDAY" }))).toBe(true);
+    });
+
+    it("vira janela fechada do profissional certo, nunca o dia inteiro", () => {
+      expect(closuresFor([block()], "b1")).toEqual({
+        wholeDay: null,
+        windows: [{ start: 840, end: 930, reason: "Compromisso — Dentista (14:00–15:30)", kind: "REMINDER" }],
+      });
+      expect(closuresFor([block({ professionalId: "b2" })], "b1")).toEqual({ wholeDay: null, windows: [] });
+      expect(closuresFor([block({ professionalId: "b2" })], "b2").windows).toHaveLength(1);
+    });
+
+    it("compromisso privado não revela o nome no motivo do bloqueio", () => {
+      const [window] = closuresFor([block({ isPrivate: true })], "b1").windows;
+      expect(window.reason).toBe("Compromisso (14:00–15:30)");
+      expect(window.reason).not.toContain("Dentista");
+    });
+
+    it("sem bloqueio continua só anotação e não pinta o atendimento", () => {
+      expect(closuresFor([block({ blocksSlot: false })], "b1")).toEqual({ wholeDay: null, windows: [] });
+      expect(markKindForAppointment([block({ blocksSlot: false })], { professionalId: "b1", startMin: 870, endMin: 900 })).toBeNull();
+    });
+
+    it("pinta o atendimento que encosta na janela bloqueada", () => {
+      expect(markKindForAppointment([block()], { professionalId: "b1", startMin: 870, endMin: 900 })).toBe("REMINDER");
+      expect(markKindForAppointment([block()], { professionalId: "b1", startMin: 600, endMin: 660 })).toBeNull();
+    });
+
+    it("validateReminderTime exige início e fim quando bloqueia", () => {
+      expect(validateReminderTime("14:00", null, true)).toBe("Para bloquear o horário, informe o início e o fim.");
+      expect(validateReminderTime(null, null, true)).toBe("Para bloquear o horário, informe o início e o fim.");
+      expect(validateReminderTime("14:00", "15:00", true)).toBeNull();
+      expect(validateReminderTime("14:00", null, false)).toBeNull();
     });
   });
 });

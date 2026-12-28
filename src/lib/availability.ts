@@ -3,6 +3,7 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { timeOnDate, dateOnly, overlaps, resolveBreak } from "@/lib/availability-helpers";
 import { closuresFor } from "@/lib/day-marks";
+import { findBlockingMarksOnDay } from "@/lib/day-marks-query";
 import { firstGridMinute, hhmmToMin, type CustomerSlotConfig } from "@/lib/customer-slots";
 
 export { timeOnDate, dateOnly, overlaps };
@@ -36,13 +37,11 @@ type ConflictCheckClient = Pick<
   "appointment" | "professionalBlock" | "waitlistEntry" | "professionalWorkingHour" | "professionalTimeOff" | "professionalBreakOverride" | "professional" | "calendarDayMark"
 >;
 
-/** Marcas do dia (feriado/folga/fora de expediente) que valem para este profissional: o dia todo fechado e/ou janelas fechadas. */
+/** Marcas do dia (feriado/folga/fora de expediente e compromisso que bloqueia) que valem para este profissional: o dia todo fechado e/ou janelas fechadas. */
 async function dayClosures(client: ConflictCheckClient, professionalId: string, day: Date) {
   const professional = await client.professional.findUnique({ where: { id: professionalId }, select: { companyId: true } });
   if (!professional) return { wholeDay: null as string | null, windows: [] as { start: number; end: number; reason: string; kind: string }[] };
-  const marks = await client.calendarDayMark.findMany({
-    where: { companyId: professional.companyId, date: day, OR: [{ professionalId: null }, { professionalId }] },
-  });
+  const marks = await findBlockingMarksOnDay(client, professional.companyId, professionalId, day);
   return closuresFor(marks, professionalId);
 }
 

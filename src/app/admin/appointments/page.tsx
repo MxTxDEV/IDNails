@@ -483,7 +483,7 @@ export default async function AppointmentsPage({
                   className={`rounded-xl border px-3 py-1.5 text-sm font-medium ${MARK_COLOR[m.kind as MarkKind]?.chip ?? ""}`}
                 >
                   {markReason(m)}
-                  {m.isPrivate ? " · só você" : m.professionalName ? ` · só ${m.professionalName}` : m.kind === "REMINDER" ? "" : " · toda a manicure"}
+                  {m.isPrivate ? " · só você" : ""}{m.professionalName ? ` · só ${m.professionalName}` : m.kind === "REMINDER" ? "" : " · toda a manicure"}
                 </span>
               ))}
             </div>

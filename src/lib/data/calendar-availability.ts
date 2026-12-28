@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { resolveBreak } from "@/lib/availability-helpers";
 import { closuresFor } from "@/lib/day-marks";
+import { findBlockingMarks } from "@/lib/day-marks-query";
 import { buildClosedSegments, hhmmToMinutes, subtractIntervals, type ClosedSegment, type Interval } from "@/lib/quick-slots";
 
 const ACTIVE_STATUSES = ["PENDING", "CONFIRMED", "COMPLETED"] as const;
@@ -69,10 +70,8 @@ export async function getOpenIntervals(
       select: { offeredProfessionalId: true, offeredStartTime: true, offeredEndTime: true },
     }),
     prisma.professionalBreakOverride.findMany({ where: { professionalId: { in: professionalIds }, date: { gte: from, lt: to } } }),
-    // Feriado / folga / fora de expediente marcados (da manicure toda ou de algum desses profissionais).
-    prisma.calendarDayMark.findMany({
-      where: { companyId, date: { gte: from, lt: to }, OR: [{ professionalId: null }, { professionalId: { in: professionalIds } }] },
-    }),
+    // Feriado / folga / fora de expediente e compromissos que bloqueiam (da manicure toda ou de algum desses profissionais).
+    findBlockingMarks(prisma, { companyId, from, to, professionalIds }),
   ]);
   const marksByDay = new Map<string, typeof dayMarks>();
   for (const mark of dayMarks) {

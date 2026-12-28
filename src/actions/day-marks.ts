@@ -8,7 +8,7 @@ import { shopNow } from "@/lib/shop-time";
 import { logAudit } from "@/lib/audit";
 import { appointmentClientName } from "@/lib/appointment-client";
 import { hhmmToMinutes } from "@/lib/quick-slots";
-import { MARK_KINDS, MARK_LABEL, RECURRENCES, RECURRENCE_LABEL, isRecurrence, validateMarkWindow, validateReminderTime } from "@/lib/day-marks";
+import { MARK_KINDS, MARK_LABEL, RECURRENCES, RECURRENCE_LABEL, isRecurrence, occurrencesInRange, validateMarkWindow, validateReminderTime } from "@/lib/day-marks";
 import { formatDate, formatTime } from "@/lib/utils";
 import { actionError, actionSuccess, type ActionResult } from "@/lib/action-helpers";
 
@@ -33,6 +33,8 @@ const markSchema = z.object({
   recurrence: z.enum(RECURRENCES).optional().or(z.literal("")),
   /** Última data (inclusive) da repetição; vazio = sem fim. */
   recurrenceUntil: dateString.optional().or(z.literal("")),
+  /** Compromisso com início e fim: true = bloqueia esse horário na agenda (ninguém agenda ali). */
+  blocksSlot: z.boolean().optional(),
   /** Só compromisso do administrador: true = privado (só ele enxerga). */
   onlyMe: z.boolean().optional(),
   startTime: z.string().optional().or(z.literal("")),
@@ -73,7 +75,7 @@ async function parse(input: DayMarkInput, user: CompanyUser) {
     data.kind === "OUT_OF_HOURS"
       ? validateMarkWindow(data.startTime || null, data.endTime || null)
       : isReminder
-        ? validateReminderTime(data.startTime || null, data.endTime || null)
+        ? validateReminderTime(data.startTime || null, data.endTime || null, !!data.blocksSlot)
         : null;
   if (windowProblem) throw new Error(windowProblem);
 
@@ -102,26 +104,32 @@ async function parse(input: DayMarkInput, user: CompanyUser) {
   // Feriado vale para a manicure toda; só folga e fora de expediente podem ser de um profissional.
   const professionalId = data.kind === "HOLIDAY" ? null : requestedProfessionalId || null;
   const hasWindow = data.kind === "OUT_OF_HOURS" && !!data.startTime && !!data.endTime;
-  // Compromisso: horário opcional; o fim só vale se houver início. "Só eu" = privado, sem profissional.
+  // Compromisso: horário opcional; o fim só vale se houver início. "Privado" (só o administrador) é independente
+  // de para quem vale: o profissional escolhido (ou a equipe toda) é quem fica indisponível se bloquear o horário.
   if (isReminder) {
     const isPrivate = user.role === "ADMIN" && !!data.onlyMe;
+    const startTime = data.startTime || null;
+    const endTime = startTime && data.endTime ? data.endTime : null;
     return {
       kind: data.kind,
       dates,
       isPrivate,
+      // Só bloqueia com janela completa (a validação acima já exige início e fim quando bloqueia).
+      blocksSlot: !!data.blocksSlot && !!startTime && !!endTime,
       recurrence,
       recurrenceEnd,
-      professionalId: isPrivate ? null : professionalId,
-      professionalName: !isPrivate && professionalId ? professionalName : null,
+      professionalId,
+      professionalName: professionalId ? professionalName : null,
       title: data.title || null,
-      startTime: data.startTime || null,
-      endTime: data.startTime && data.endTime ? data.endTime : null,
+      startTime,
+      endTime,
     };
   }
   return {
     kind: data.kind,
     dates,
     isPrivate: false,
+    blocksSlot: false,
     recurrence: null,
     recurrenceEnd: null,
     professionalId,
@@ -130,6 +138,21 @@ async function parse(input: DayMarkInput, user: CompanyUser) {
     startTime: hasWindow ? (data.startTime as string) : null,
     endTime: hasWindow ? (data.endTime as string) : null,
   };
+}
+
+/** Datas a conferir contra agendamentos já marcados: as do período, ou — compromisso que se repete — o próximo ano. */
+function conflictDates(parsed: { dates: Date[]; recurrence: string | null; recurrenceEnd: Date | null }): Date[] {
+  if (!parsed.recurrence) return parsed.dates;
+  const start = parsed.dates[0].toISOString().slice(0, 10);
+  const today = new Date(Date.UTC(shopNow().getUTCFullYear(), shopNow().getUTCMonth(), shopNow().getUTCDate()));
+  const from = today.toISOString().slice(0, 10) > start ? today.toISOString().slice(0, 10) : start;
+  const to = new Date(Date.parse(`${from}T00:00:00.000Z`) + 366 * 86_400_000).toISOString().slice(0, 10);
+  const occurrences = occurrencesInRange(
+    { date: start, recurrence: parsed.recurrence, recurrenceEnd: parsed.recurrenceEnd ? parsed.recurrenceEnd.toISOString().slice(0, 10) : null, skipDates: [] },
+    from,
+    to
+  );
+  return occurrences.map((d) => new Date(`${d}T00:00:00.000Z`));
 }
 
 /** Agendamentos ativos que ficariam "dentro" do que está sendo fechado (a marcação não cancela nada sozinha). */
@@ -162,8 +185,8 @@ export async function previewDayMarksAction(input: DayMarkInput): Promise<Action
   try {
     const user = await requireAdminContext();
     const parsed = await parse(input, user);
-    // Compromisso não fecha nada: não há agendamento "afetado".
-    const affected = parsed.kind === "REMINDER" ? [] : await affectedAppointments(user.companyId, parsed);
+    // Compromisso só afeta agendamentos se bloquear o horário; os que repetem contam o próximo ano.
+    const affected = parsed.kind === "REMINDER" && !parsed.blocksSlot ? [] : await affectedAppointments(user.companyId, { ...parsed, dates: conflictDates(parsed) });
     return actionSuccess({
       days: parsed.dates.length,
       appointments: affected.length,
@@ -196,6 +219,7 @@ export async function createDayMarksAction(input: DayMarkInput): Promise<ActionR
           kind: parsed.kind,
           professionalId: parsed.professionalId,
           isPrivate: parsed.isPrivate,
+          blocksSlot: parsed.blocksSlot,
           recurrence: parsed.recurrence,
           recurrenceEnd: parsed.recurrenceEnd,
           title: parsed.title,
@@ -219,6 +243,7 @@ export async function createDayMarksAction(input: DayMarkInput): Promise<ActionR
         to: parsed.dates[parsed.dates.length - 1].toISOString().slice(0, 10),
         professionalId: parsed.professionalId,
         isPrivate: parsed.isPrivate,
+        blocksSlot: parsed.blocksSlot,
         recurrence: parsed.recurrence ? RECURRENCE_LABEL[parsed.recurrence] : null,
         title: parsed.title,
         window: parsed.startTime ? `${parsed.startTime}–${parsed.endTime}` : null,

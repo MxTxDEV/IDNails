@@ -16,6 +16,8 @@ export type DayMarkRow = {
   endTime: string | null;
   /** Compromisso privado: só quem criou enxerga. */
   isPrivate: boolean;
+  /** Compromisso que bloqueia o horário (início–fim) na agenda. */
+  blocksSlot: boolean;
   /** WEEKLY | MONTHLY quando o compromisso se repete; null caso contrário. */
   recurrence: string | null;
   /** YYYY-MM-DD — última data da repetição; null = sem fim. */
@@ -32,6 +34,7 @@ type MarkRecord = {
   startTime: string | null;
   endTime: string | null;
   isPrivate: boolean;
+  blocksSlot: boolean;
   recurrence: string | null;
   recurrenceEnd: Date | null;
   skipDates: string[];
@@ -49,6 +52,7 @@ const toRow = (m: MarkRecord, date = iso(m.date)): DayMarkRow => ({
   startTime: m.startTime,
   endTime: m.endTime,
   isPrivate: m.isPrivate,
+  blocksSlot: m.blocksSlot,
   recurrence: m.recurrence,
   recurrenceEnd: m.recurrenceEnd ? iso(m.recurrenceEnd) : null,
 });

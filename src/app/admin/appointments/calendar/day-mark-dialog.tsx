@@ -25,7 +25,7 @@ const TITLE_PLACEHOLDER: Record<MarkKind, string> = {
 /**
  * Botão "Marcar dia" da agenda: feriado, folga, fora de expediente (só o administrador) e compromisso (toda a
  * equipe), mais a lista do que já está marcado. O profissional só vê a opção Compromisso; o administrador pode
- * deixar o compromisso privado ("Só eu").
+ * deixar o compromisso privado ("Só eu vejo"). Compromisso com início e fim pode bloquear esse horário na agenda.
  */
 export function DayMarkButton({
   defaultDate,
@@ -91,6 +91,9 @@ function DayMarkModal({
   const [reminderTime, setReminderTime] = useState(false);
   const [reminderStart, setReminderStart] = useState("09:00");
   const [reminderEnd, setReminderEnd] = useState("");
+  // Compromisso com horário bloqueia a agenda (ninguém agenda ali) — ligado por padrão; privado só vale para o admin.
+  const [blockSlot, setBlockSlot] = useState(true);
+  const [isPrivate, setIsPrivate] = useState(true);
   // Compromisso que se repete: "" = não repete.
   const [recurrence, setRecurrence] = useState<Recurrence | "">("");
   const [recurrenceUntil, setRecurrenceUntil] = useState("");
@@ -103,14 +106,16 @@ function DayMarkModal({
   // Profissional só cria compromisso para si (o servidor também força isso); o administrador escolhe: só ele
   // (privado), a equipe toda ou um profissional.
   const canPickProfessional = isAdmin && (isReminder || (kind !== "HOLIDAY" && professionals.length > 0));
-  const onlyMe = isReminder && isAdmin && professionalId === "me";
+  const onlyMe = isReminder && isAdmin && isPrivate;
+  const blocks = isReminder && reminderTime && blockSlot;
   const kinds = isAdmin ? MARK_KINDS : (["REMINDER"] as const);
   const input = {
     kind,
     startDate,
     endDate: isReminder && recurrence ? "" : endDate,
-    professionalId: canPickProfessional && !onlyMe ? professionalId : "",
+    professionalId: canPickProfessional ? professionalId : "",
     onlyMe,
+    blocksSlot: blocks,
     recurrence: isReminder ? recurrence : "",
     recurrenceUntil: isReminder && recurrence ? recurrenceUntil : "",
     title,
@@ -121,8 +126,8 @@ function DayMarkModal({
   function save(acknowledged: boolean) {
     setError(null);
     startTransition(async () => {
-      // Compromisso não fecha a agenda, então não há agendamento para avisar.
-      if (!acknowledged && !isReminder) {
+      // Compromisso só fecha a agenda se bloquear o horário; sem isso não há agendamento para avisar.
+      if (!acknowledged && (!isReminder || blocks)) {
         const preview = await previewDayMarksAction(input);
         if (!preview.ok) return setError(preview.error);
         if ((preview.data?.appointments ?? 0) > 0) {
@@ -176,8 +181,8 @@ function DayMarkModal({
               aria-checked={kind === k}
               onClick={() => {
                 setKind(k);
-                // Compromisso do administrador começa privado; os outros tipos valem para a manicure toda.
-                setProfessionalId(k === "REMINDER" && isAdmin ? "me" : "");
+                // Cada tipo começa valendo para a manicure toda.
+                setProfessionalId("");
                 setWarning(null);
               }}
               className={cn(
@@ -211,7 +216,6 @@ function DayMarkModal({
           <div className="space-y-1.5">
             <Label htmlFor="mark-professional">Vale para</Label>
             <Select id="mark-professional" value={professionalId} onChange={(e) => setProfessionalId(e.target.value)}>
-              {isReminder && <option value="me">Só eu (privado)</option>}
               <option value="">{isReminder ? "Toda a equipe" : "Toda a manicure"}</option>
               {professionals.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -219,6 +223,7 @@ function DayMarkModal({
                 </option>
               ))}
             </Select>
+            {isReminder && <p className="text-xs text-foreground-muted">Quem fica indisponível se o compromisso bloquear o horário.</p>}
           </div>
         )}
 
@@ -274,11 +279,30 @@ function DayMarkModal({
             {reminderTime && (
               <div className="flex flex-wrap items-center gap-2">
                 <Input type="time" value={reminderStart} onChange={(e) => setReminderStart(e.target.value)} className="w-32" aria-label="Horário" />
-                <span className="text-sm text-foreground-muted">até (opcional)</span>
-                <Input type="time" value={reminderEnd} onChange={(e) => setReminderEnd(e.target.value)} className="w-32" aria-label="Fim (opcional)" />
+                <span className="text-sm text-foreground-muted">{blockSlot ? "até" : "até (opcional)"}</span>
+                <Input type="time" value={reminderEnd} onChange={(e) => setReminderEnd(e.target.value)} className="w-32" aria-label={blockSlot ? "Fim" : "Fim (opcional)"} />
               </div>
             )}
+            {reminderTime && (
+              <label className="flex items-start gap-2 text-sm text-foreground">
+                <input type="checkbox" checked={blockSlot} onChange={(e) => setBlockSlot(e.target.checked)} className="mt-0.5 h-4 w-4" />
+                <span>
+                  Bloquear esse horário na agenda
+                  <span className="block text-xs text-foreground-muted">Ninguém consegue agendar nesse intervalo (precisa de início e fim). Desmarque para ser só uma anotação.</span>
+                </span>
+              </label>
+            )}
           </div>
+        )}
+
+        {isReminder && isAdmin && (
+          <label className="flex items-start gap-2 text-sm text-foreground">
+            <input type="checkbox" checked={isPrivate} onChange={(e) => setIsPrivate(e.target.checked)} className="mt-0.5 h-4 w-4" />
+            <span>
+              Privado — só eu vejo
+              <span className="block text-xs text-foreground-muted">As profissionais não veem este compromisso; se ele bloquear o horário, elas só veem o intervalo como ocupado.</span>
+            </span>
+          </label>
         )}
 
         <div className="space-y-1.5">
@@ -299,7 +323,7 @@ function DayMarkModal({
             </ul>
             <p className="text-xs text-foreground-muted">
               Marcar o dia <strong className="text-foreground">não cancela</strong> esses agendamentos — eles continuam na agenda. Você precisa remarcar ou
-              cancelar cada um. Novos agendamentos ficam bloqueados.
+              cancelar cada um. Novos agendamentos ficam bloqueados nesse horário.
             </p>
           </div>
         )}
@@ -332,11 +356,9 @@ function DayMarkModal({
                         {m.recurrenceEnd ? ` até ${brDate(m.recurrenceEnd)}` : ""}
                       </span>
                     )}
-                    {m.isPrivate ? (
-                      <span className="text-xs text-foreground-muted"> · só você (privado)</span>
-                    ) : (
-                      m.professionalName && <span className="text-xs text-foreground-muted"> · só {m.professionalName}</span>
-                    )}
+                    {m.isPrivate && <span className="text-xs text-foreground-muted"> · só você vê</span>}
+                    {m.professionalName && <span className="text-xs text-foreground-muted"> · só {m.professionalName}</span>}
+                    {m.blocksSlot && <span className="text-xs font-medium text-foreground-muted"> · bloqueia o horário</span>}
                   </span>
                   {(isAdmin || (m.kind === "REMINDER" && m.professionalId !== null && m.professionalId === ownProfessionalId)) && (
                     <button
