@@ -1,6 +1,6 @@
 # Vídeo "Sua cliente agenda. Você atende." (25 s, 9:16)
 
-> Versão atual, com narração e mãos no celular: pasta `narrado/`. O que segue é a primeira montagem, de 25 s.
+> Versão atual, narrada, de 38 s: pasta `narrado/`. O que segue é a primeira montagem, de 25 s.
 
 `node montar.js saida.mp4` monta o vídeo (precisa de ffmpeg, Playwright e numpy). As telas do sistema são capturas
 reais, com studio e cliente fictícios. As fotos do Instagram são desenhos: troque pelas fotos do studio.

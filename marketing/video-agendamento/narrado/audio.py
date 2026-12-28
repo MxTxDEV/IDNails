@@ -16,5 +16,5 @@ E=np.zeros(N);t=lambda fs,d,v:sum(np.sin(2*np.pi*f*np.arange(int(R*d))/R) for f 
 for T0,D,(rd,q,d),*_ in c.CE:
     for a,b in zip([[0,0,0,0]]+d,d):
         if b[3] and not a[3]:put(E,t([1500],.03,.10),T0+b[0])
-for x in(c.CE[5][0]+2.6,c.CE[7][0]+.15):put(E,t([1046.5],.4,.13),x);put(E,t([1568],.6,.13),x+.13)
+for x in(c.CE[5][0]+.9*c.CE[5][1]/3.5,c.CE[7][0]+.15):put(E,t([1046.5],.4,.13),x);put(E,t([1568],.6,.13),x+.13)
 sf.write('mus.wav',M*.5,R);sf.write('efx.wav',E,R)
