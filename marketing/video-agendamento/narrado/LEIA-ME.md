@@ -14,7 +14,7 @@ obrigatório ao publicar, ou troque pelas fotos do studio. O toque é uma bolinh
 | `tel.js`, `tel.html`, `ig.html` | tela bloqueada, WhatsApp e perfil do studio |
 | `fotos.py`, `fotos/` | recorte e crédito das fotos de unhas |
 | `compor.py` | junta tela, mão, bolinha do toque, fundo e legendas; `INI` e `LEG` definem o tempo das cenas e das legendas |
-| `audio.py` | narração, trilha baixa e sons de toque |
+| `audio.py` | narração e sons de toque, sem música |
 
 Os scripts foram rodados numa pasta só, com as imagens em PNG e a narração em WAV (`el48.wav`, 48 kHz): para refazer, converta `maos/`, `fotos/`
 e `voz/`, sirva `f.html`, `three`, `whorl-hand` e `whorl-three` na porta 8099 e ajuste o caminho `F` de `compor.py`.
