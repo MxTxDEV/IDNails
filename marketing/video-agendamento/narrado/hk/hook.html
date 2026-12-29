@@ -1,0 +1,56 @@
+<!doctype html><meta charset=utf-8><style>
+@font-face{font-family:A;src:url(caveat.woff2)}@font-face{font-family:B;src:url(reenie-beanie.woff2)}@font-face{font-family:C;src:url(nothing-you-could-do.woff2)}
+*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;background:#b99a86}
+#desk{position:absolute;inset:-300px;background:radial-gradient(circle at 25% 20%,#e9d6c6,#c9ab96 55%,#9d7d6b);}
+#desk:after{content:"";position:absolute;inset:0;opacity:.35;filter:url(#grao)}
+#cam{position:absolute;inset:0;transform-origin:50% 45%}
+#nb{position:absolute;left:70px;top:150px;width:1010px;height:1560px;transform:rotate(-4deg)}
+.pg{position:absolute;inset:0;border-radius:10px 22px 26px 10px;background:linear-gradient(90deg,#d9d0bd 0,#f3ecdc 7%,#fbf6ea 30%,#f8f2e4 80%,#eee5d2);box-shadow:0 2px 2px rgba(60,30,20,.3),14px 30px 60px rgba(60,30,20,.45)}
+.pg.b1{transform:translate(10px,9px) rotate(.5deg);filter:brightness(.93)}.pg.b2{transform:translate(18px,17px) rotate(1deg);filter:brightness(.86)}
+.ln{position:absolute;inset:170px 0 30px 0;background:repeating-linear-gradient(#0000 0 85px,#9fb7d499 85px 87.500px);border-radius:0 0 26px 0}
+.mg{position:absolute;left:206px;top:0;bottom:0;width:3px;background:#d98a8a99}
+.tx{position:absolute;inset:0;opacity:.5;mix-blend-mode:multiply;filter:url(#papel);border-radius:10px 22px 26px 10px;overflow:hidden}
+.w{position:absolute;white-space:nowrap;filter:url(#tinta);color:#24407f;font:76px/1 A}
+.p{color:#5a5a62}.v{color:#b3202c}.k{color:#22242c}
+svg.r{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:url(#tinta)}svg.r path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.furo{position:absolute;left:20px;width:34px;height:34px;border-radius:50%;background:#7b5f50;box-shadow:inset 3px 5px 7px rgba(0,0,0,.6)}.esp{position:absolute;left:-46px;width:90px;height:26px;border-radius:14px;border:6px solid #57555c;border-right-color:#8d8b93;background:linear-gradient(#d6d5da,#77757d 60%,#4b4a50);box-shadow:3px 7px 8px rgba(40,20,10,.4)}
+#cafe{position:absolute;left:640px;top:1130px;width:330px;height:330px;border-radius:50%;border:15px solid #8a552b;opacity:.26;filter:url(#manc) blur(1.200px);mix-blend-mode:multiply}
+#cn{position:absolute;left:470px;top:1395px;width:700px;height:42px;transform:rotate(-31deg);filter:drop-shadow(10px 26px 13px rgba(50,25,15,.5))}
+#luz{position:absolute;inset:-200px;background:linear-gradient(118deg,#fff0 18%,#fff6e03d 26%,#fff6e03d 44%,#fff0 47%,#fff0 52%,#fff6e030 55%,#fff6e030 70%,#fff0 78%);mix-blend-mode:soft-light}
+#vin{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,#0000 48%,#2a120e88 105%)}
+</style>
+<svg width=0 height=0 style="position:absolute"><filter id=tinta x="-5%" y="-10%" width="110%" height="120%"><feTurbulence baseFrequency=".035" numOctaves=3 seed=4 /><feDisplacementMap in=SourceGraphic scale=5 result=d /><feTurbulence baseFrequency=".6" numOctaves=2 seed=9 result=n /><feColorMatrix in=n values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.200 1.900" result=m /><feComposite in=d in2=m operator=in /></filter><filter id=papel><feTurbulence type=fractalNoise baseFrequency=".035 .05" numOctaves=5 seed=3 /><feColorMatrix values="0 0 0 0 .55 0 0 0 0 .47 0 0 0 0 .36 0 0 0 .5 -.12"/></filter><filter id=grao><feTurbulence type=fractalNoise baseFrequency=".004 .16" numOctaves=4 seed=8 /><feColorMatrix values="0 0 0 0 .35 0 0 0 0 .2 0 0 0 0 .13 0 0 0 1.300 -.42"/></filter><filter id=manc><feTurbulence baseFrequency=".02" numOctaves=3 /><feDisplacementMap in=SourceGraphic scale=16 /></filter></svg>
+<div id=cam><div id=desk></div><div id=nb><div class="pg b2"></div><div class="pg b1"></div><div class=pg></div><div class=ln></div><div class=mg></div><div class=tx></div><div id=t style="position:absolute;inset:0;transform:translateX(42px)"></div><div id=cafe></div><svg class=r style="transform:translateX(42px)" viewBox="0 0 1010 1560" id=sv></svg><div id=esp></div>
+<svg id=cn viewBox="0 0 700 42"><defs><linearGradient id=g x2=0 y2=1><stop offset=0 stop-color="#6f8fe0"/><stop offset=.3 stop-color="#2c4fb4"/><stop offset=1 stop-color="#14265f"/></linearGradient><linearGradient id=h x2=0 y2=1><stop offset=0 stop-color="#fff"/><stop offset=.5 stop-color="#c9c4bf"/><stop offset=1 stop-color="#6c6763"/></linearGradient></defs><path d="M0 21 52 13v16z" fill="#c9a24e"/><path d="M0 21 14 19v4z" fill="#333"/><path d="M50 11h26v20H50z" fill="url(#h)"/><rect x=74 y=8 width=440 height=26 rx=5 fill="url(#h)"/><rect x=500 y=5 width=200 height=32 rx=12 fill="url(#g)"/><rect x=520 y=0 width=150 height=9 rx=4 fill="#2c4fb4"/></svg></div></div><div id=luz></div><div id=vin></div>
+<script>
+const L=(y,x,s,c='',f='A',z=76,r=0)=>`<div class="w ${c}" style="left:${x}px;top:${y}px;font:${z}px/1 ${f};transform:rotate(${r}deg)">${s}</div>`;
+const Y=i=>172+87.5*i-0;
+t.innerHTML=[L(62,190,'Terça  05/01','k','A',104,-1),
+L(Y(0),42,'9:00'),L(Y(0)-4,190,'Leila - mão e pé','','A',80,-.6),
+L(Y(1),36,'9:40'),L(Y(1),190,'Bruna  along. fibra','','A',78,.4),
+L(Y(2)+2,34,'11:00','p'),L(Y(2),196,'Paty (confirmar!!)','p','A',74,-.8),
+L(Y(3)-2,30,'13:00'),L(Y(3)-2,192,'Mari - banho de gel','','A',78,.5),
+L(Y(4),30,'14:15'),L(Y(4),190,'Carla','','A',82),L(Y(4)-6,395,'Júlia ???','v','A',88,-3),
+L(Y(5),30,'15:00'),L(Y(5)-2,194,'Rê - francesinha','','A',78,-.4),
+L(Y(6)+4,30,'16:00','p'),L(Y(6)+4,192,'Carla mudou p/ cá','p','A',72,.8),
+L(Y(7),30,'17:15'),L(Y(7),190,'Dani OU Sandra?','','A',80,-1),
+L(Y(9)-20,190,'ligar p/ Bruna !!','v','A',96,-3.5),
+L(Y(10)+20,200,'quem marcou 14h??','v','A',86,2),
+L(Y(12)-20,190,'Sandra ñ veio','p','A',80,-2),L(Y(13)+6,196,'remarcar sexta','p','A',76,1)].join('');
+let e='';for(let y=60;y<1530;y+=74)e+=`<div class=furo style="top:${y}px"></div><div class=esp style="top:${y+4}px"></div>`;esp.innerHTML=e;
+const V='#b3202c',Z='#24407f';
+const P=[// d, cor, largura, início, duração
+["M186 560C240 540 300 585 352 548M190 575C250 560 300 590 350 566",Z,6,-1,0],
+["M190 385C330 360 520 405 700 372M200 402C360 380 540 410 690 388",'#5a5a62',5,-1,0],
+["M180 1200C290 1180 440 1215 560 1186",'#5a5a62',5,-1,0],
+["M372 545C480 470 720 470 730 560C735 640 480 660 385 612C340 585 350 540 420 515",V,7,.55,.7],
+["M745 560C860 570 905 640 870 700C850 735 800 745 760 742M790 715 755 744 795 768",V,7,1.35,.45],
+["M185 655C330 630 480 690 640 640M190 672C350 655 500 700 636 662",V,7,1.9,.35],
+["M182 820C330 790 560 850 700 800M700 800C520 850 340 800 188 842M190 842C400 815 540 860 705 822",V,8,2.35,.6],
+["M180 1020C330 1040 480 1000 630 1026M190 1040C340 1056 500 1020 625 1042",V,7,3.05,.35]];
+sv.innerHTML=P.map(p=>`<path d="${p[0]}" stroke="${p[1]}" stroke-width="${p[2]}" opacity=.92 />`).join('');
+const E=[...sv.children].map(q=>{const l=q.getTotalLength();q.style.strokeDasharray=l+' '+(l+50);return l});
+window.quadro=T=>{P.forEach((p,i)=>{const k=p[3]<0?1:Math.max(0,Math.min(1,(T-p[3])/p[4]));sv.children[i].style.strokeDashoffset=E[i]*(1-k)+(k==0?20:0);sv.children[i].style.visibility=k==0?'hidden':'visible'});
+const k=T/4.8;cam.style.transform=`translate(${-10+22*k}px,${10-46*k}px) scale(${1.02+.13*k}) rotate(${.8*k}deg)`;luz.style.transform=`translateX(${T*10}px)`};
+window.ok=document.fonts.ready.then(()=>Promise.all([...document.fonts].map(f=>f.load())))
+</script>

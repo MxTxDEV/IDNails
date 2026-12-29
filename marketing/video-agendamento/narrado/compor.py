@@ -11,24 +11,31 @@ def junta(*r):
     for a in r:
         q+=[[t+T,f] for t,f in a[1]];d+=[[t+T,*z] for t,*z in a[2]];T+=a[0]
     return T,q,d
-lk=(3.5,[[0,'preto'],[.8,'lk0.png'],[.9,'lk1.png']],[[3.0,215,345,0],[3.1,215,345,1],[3.3,215,345,0]])
-wa=(3.9,[[0,'wa0.png'],[3.4,'wa1.png']],[[3.25,118,394,0],[3.4,118,394,1],[3.6,118,394,0]])
-VD=[sf.info(f'v{i}.wav').duration for i in range(9)]
-# nome, gravação, pessoa, hora, falas (índice), legendas
-C=[(rec('c1'),'jul','10:14',0,["A Júlia viu as unhas","no Instagram, amou,","e clicou no link da bio."]),
-(junta(rec('c2'),rec('c3')),'jul','10:15',1,["Abriu,","e escolheu a manicure."]),
-(rec('c4'),'jul','10:15',2,["Escolheu","a esmaltação em gel."]),
-(rec('c5'),'jul','10:16',3,["Achou um horário bom:","terça, às duas e quinze."]),
-(rec('c6'),'jul','10:16',4,["E pediu. Sem esperar","ninguém responder."]),
-(lk,'cam','',5,["A Camila tava atendendo,","e o celular avisou."]),
-(rec('c7'),'cam','10:18',6,["Ela confirmou,","e voltou pro trabalho."]),
-(junta(wa,rec('c8')),'jul','12:15',7,["Duas horas antes, a Júlia","recebe o lembrete,","e confirma com um toque."])]
-DUR=[4.6,3.3,4.4,4.6,4.3,3.4,3.6,5.2]
-CE=[];T=0
-for i,(r,p,h,v,l) in enumerate(C):
-    d=max(DUR[i],VD[v]+.35);k=d/r[0];r=(d,[[t*k,f] for t,f in r[1]],[[t*k,*z] for t,*z in r[2]]);CE.append((T,d,r,p,h,v,l));T+=d
-FIM=T;TOT=T+VD[8]+.9
-if __name__=='__main__':print('total',round(TOT,2),[round(c[0],1) for c in CE],round(FIM,1))
+def corta(r,*tr):
+    """mantém só os trechos (início, fim) da gravação"""
+    T=0;q=[];d=[]
+    for a,b in tr:
+        ini=[x for x in r[1] if x[0]<=a+1e-6][-1];q+=[[T,ini[1]]]+[[t-a+T,f] for t,f in r[1] if a<t<b];d+=[[t-a+T,*z] for t,*z in r[2] if a<=t<b];T+=b-a
+    return T,q,d
+lk=(2.9,[[0,'preto'],[1.7,'lk0.png'],[1.78,'lk1.png']],[[2.45,215,345,0],[2.55,215,345,1],[2.75,215,345,0]])
+wa=(2.6,[[0,'wa0.png'],[2.15,'wa1.png']],[[2.0,118,394,0],[2.15,118,394,1],[2.35,118,394,0]])
+# início de cada cena no tempo da narração (com as pausas de audio3.py)
+HOOK=4.35
+INI=[HOOK,10.05,12.05,14.0,17.1,21.2,24.1,26.8,31.35]
+C=[(corta(rec('c1'),(.35,6.15)),'jul','10:14'),
+(junta(corta(rec('c2'),(1.15,2.25)),corta(rec('c3'),(.9,2.35))),'jul','10:15'),
+(corta(rec('c4'),(4.2,6.75)),'jul','10:15'),
+(corta(rec('c5'),(.9,2.45),(4.0,6.65)),'jul','10:16'),
+(corta(rec('c6'),(1.85,6.57)),'jul','10:16'),
+(lk,'cam',''),
+(corta(rec('c7'),(.8,4.7)),'cam','10:18'),
+(junta(wa,corta(rec('c8'),(.4,3.4))),'jul','12:15')]
+LEG=[(0,"Você ainda perde tempo"),(1.36,"usando caderno"),(2.23,"para os agendamentos"),(3.05,"do seu salão?"),(3.85,None),(4.42,"Olha como pode ser."),(5.5,None),(5.7,"A Júlia viu as unhas"),(6.77,"no Instagram, amou"),(8.34,"e clicou no link da bio."),(9.95,None),(10.63,"Escolheu a manicure,"),(11.84,"a esmaltação em gel"),(13.03,"e um horário bom:"),(14.55,"terça, às duas e quinze."),(16.35,None),(17.25,"Pronto."),(17.9,"Pediu o horário"),(18.82,"sem esperar ninguém responder."),(20.8,None),(21.5,"A Camila estava atendendo,"),(22.95,"e o celular avisou."),(24.1,None),(24.24,"Ela confirmou"),(25.18,"e voltou pro trabalho."),(26.45,None),(26.94,"Duas horas antes,"),(28.14,"a Júlia recebeu o lembrete"),(29.67,"e confirmou com um toque."),(31.2,None)]
+CE=[]
+for i,(r,p,h) in enumerate(C):
+    d=INI[i+1]-INI[i];k=d/r[0];CE.append((INI[i],d,(d,[[t*k,f] for t,f in r[1]],[[t*k,*z] for t,*z in r[2]]),p,h,i,None))
+FIM=INI[8];TOT=37.7
+if __name__=='__main__':print('total',TOT,[round(c[1]/x[0][0],2) for c,x in zip(CE,C)])
 def fundo(p):
     if p=='cam':
         ok=json.load(open('../oi/ok.json'));im=Image.open('../oi/'+ok[148]+'.jpg').convert('RGB');w,h=im.size;im=im.crop((int(w*.1),0,int(w*.1)+int(h*.62),h)).resize((W+160,H+160),Image.LANCZOS);return Image.blend(im.filter(ImageFilter.GaussianBlur(30)),Image.new('RGB',im.size,'#f0dcd6'),.35)
@@ -84,12 +91,17 @@ def desenha(im,d,u):
     r=36-7*pr;circ(cx,cy,r+3,fill=(60,10,35,int(45*al)));circ(cx,cy,r,fill=(190,24,93,int((95+75*pr)*al)),outline=(255,255,255,int(245*al)),width=5*S)
     L=L.resize((R0,R0),Image.LANCZOS);im.alpha_composite(L,(0,0)) if False else None
     X=int(round(cx-R0/2));Y=int(round(cy-R0/2));c=Image.new('RGBA',im.size,(0,0,0,0));c.paste(L,(X,Y));im.alpha_composite(c)
+def legenda(dr,t):
+    li=[x for x in LEG if x[0]<=t][-1][1]
+    if li:dr.text((540,1762),li,font=G['leg'],fill='#fff',stroke_width=7,stroke_fill='#3a0f28',anchor='mm')
 def quadro(n):
     t=n/FPS;s=f'q/{n:05d}.jpg'
     if t>=FIM:
         k=ez((t-FIM)/.5);im=G['fim'];z=1+.02*(t-FIM)/6;w=int(W*z);h=int(H*z);im=im.resize((w,h)).crop(((w-W)//2,(h-H)//2,(w-W)//2+W,(h-H)//2+H))
         im=Image.blend(Image.new('RGB',(W,H),'#fff5f8'),im,k);im.save(s,quality=93);return
-    c=[c for c in CE if c[0]<=t][-1];T0,D,(rd,q,d),p,hr,v,leg=c;u=t-T0;bg,L=G[p]
+    if t<HOOK-.15:
+        im=Image.open(f'hk/h{n:04d}.jpg').convert('RGB');legenda(ImageDraw.Draw(im),t);im.save(s,quality=93);return
+    c=([c for c in CE if c[0]<=t] or CE[:1])[-1];T0,D,(rd,q,d),p,hr,v,leg=c;u=max(0,t-T0);bg,L=G[p]
     f=[x for x in q if x[0]<=u+1e-6][-1][1]
     fr=Image.new('RGBA',(W,H),(0,0,0,0));tela=Image.new('RGB',(SW+8,SH+8),'#fff' )
     if f=='preto':tela.paste('#0a0709',[0,0,SW+8,SH+8])
@@ -103,15 +115,14 @@ def quadro(n):
     pre=np.asarray(fr).astype(np.float32);pre[...,:3]*=pre[...,3:]/255;fr=Image.fromarray(pre.astype(np.uint8))
     ca,sa=math.cos(math.radians(ang))/z,math.sin(math.radians(ang))/z;cx,cy=W/2,H/2
     fr=fr.transform((W,H),Image.AFFINE,(ca,sa,cx-ca*(cx+dx)-sa*(cy+dy),-sa,ca,cy+sa*(cx+dx)-ca*(cy+dy)),Image.BICUBIC)
+    en=1-(1-min(1,max(0,(t-HOOK+.15)/.6)))**3
+    if en<1:fr=fr.transform((W,H),Image.AFFINE,(1,0,0,0,1,-H*(1-en)),Image.BICUBIC)
     ox=80+int(dx*.5);oy=80+int(dy*.5);b=np.asarray(bg.crop((ox,oy,ox+W,oy+H))).astype(np.float32);A=np.asarray(fr).astype(np.float32)
+    if en<1:b=b*en+np.asarray(Image.open(f'hk/h{min(n,149):04d}.jpg').convert('RGB').filter(ImageFilter.GaussianBlur(1+22*en))).astype(np.float32)*(1-en)
     im=Image.fromarray(np.clip(A[...,:3]+b*(1-A[...,3:]/255),0,255).astype(np.uint8));dr=ImageDraw.Draw(im)
     if v==7 and u<D*.5:
         k=ez(u/.4);w=dr.textlength('2 horas antes',font=G['lab']);dr.rounded_rectangle([540-w/2-40,1262,540+w/2+40,1358],48,fill='#be185d');dr.text((540,1309),'2 horas antes',font=G['lab'],fill='#fff',anchor='mm')
-    tv=u-.25;tot=sum(map(len,leg));ac=0
-    for li in leg:
-        i0=ac/tot*VD[v];ac+=len(li);i1=ac/tot*VD[v]
-        if i0<=tv<i1+(.25 if li is leg[-1] else 0):dr.text((540,1762),li,font=G['leg'],fill='#fff',stroke_width=7,stroke_fill='#3a0f28',anchor='mm')
-    if t<.25:im=Image.blend(Image.new('RGB',(W,H),'#fff5f8'),im,ez(t/.25))
+    legenda(dr,t)
     im.save(s,quality=93)
 if __name__=='__main__':
     os.makedirs('q',exist_ok=True);N=int(TOT*FPS)

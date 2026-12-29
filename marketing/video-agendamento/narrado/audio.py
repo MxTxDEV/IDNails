@@ -4,8 +4,10 @@ from math import gcd
 def le(f):
     a,r=sf.read(f);t=np.arange(int(len(a)*R/r))*r/R;return np.interp(t,np.arange(len(a)),a)
 def put(b,a,t):i=int(t*R);b[i:i+len(a)]+=a[:max(0,len(b)-i)]
-for ce in c.CE:put(V,le(f'v{ce[5]}.wav'),ce[0]+.25)
-put(V,le('v8.wav'),c.FIM+.45);sf.write('voz.wav',V,R)
+el=le('el48.wav');pausas=[(0,0),(9.98,.5),(13.45,.5),(15.40,.7),(19.1,.5),(24.2,.4),(28.55,.2)];ac=0
+for k,(p,s) in enumerate(pausas):
+    ac+=s;f=pausas[k+1][0] if k+1<len(pausas) else len(el)/R;x=el[int(p*R):int(f*R)].copy();m=int(.012*R);x[:m]*=np.linspace(0,1,m);x[-m:]*=np.linspace(1,0,m);put(V,x,p+ac)
+sf.write('voz.wav',V,R)
 # trilha e toques: reaproveita os instrumentos do projeto
 s=open(c.F+'som.py').read();s=s[:s.index('ac=[[')];ns={};exec(s.replace('T=25',f'T={int(c.TOT)+2}'),ns);r0=44100
 ac=[[48,55,60,64,67],[45,52,57,60,64],[41,48,57,60,65],[43,50,55,59,62]];beat=60/88
@@ -16,5 +18,5 @@ E=np.zeros(N);t=lambda fs,d,v:sum(np.sin(2*np.pi*f*np.arange(int(R*d))/R) for f 
 for T0,D,(rd,q,d),*_ in c.CE:
     for a,b in zip([[0,0,0,0]]+d,d):
         if b[3] and not a[3]:put(E,t([1500],.03,.10),T0+b[0])
-for x in(c.CE[5][0]+.9*c.CE[5][1]/3.5,c.CE[7][0]+.15):put(E,t([1046.5],.4,.13),x);put(E,t([1568],.6,.13),x+.13)
+for x in(c.CE[5][0]+1.78,c.CE[7][0]+.05):put(E,t([1046.5],.4,.13),x);put(E,t([1568],.6,.13),x+.13)
 sf.write('mus.wav',M*.5,R);sf.write('efx.wav',E,R)
