@@ -1,0 +1,17 @@
+// Grava o app de verdade, quadro a quadro, no ritmo de uma pessoa. Saída: rec/<cena>/NNNN.jpg + rec/<cena>.json (tempos e dedo)
+const {chromium,devices}=require('playwright');const fs=require('fs');const {execSync}=require('child_process');const B='http://localhost:3111',D=process.env.D;
+const sql=q=>execSync(`psql ${D} -tAc "${q}"`).toString().trim();const ease=x=>x<.5?2*x*x:1-(-2*x+2)**2/2;const only=process.argv[2]?.split(',');
+class Cena{constructor(p,n){this.p=p;this.n=n;this.t=0;this.q=[];this.d=[];this.i=0;fs.rmSync('rec/'+n,{recursive:true,force:true});fs.mkdirSync('rec/'+n,{recursive:true})}
+ async f(){await this.p.evaluate(()=>{const w=document.createTreeWalker(document.body,4);let n;while(n=w.nextNode())if(/97000\D{0,3}0685/.test(n.data))n.data=n.data.replace(/97000\D{0,3}0685/,'9••••-••85')});const a=`rec/${this.n}/${String(this.i++).padStart(4,'0')}.jpg`;await this.p.screenshot({path:a,type:'jpeg',quality:92});this.q.push([+this.t.toFixed(3),a])}
+ async espera(s){await this.f();this.t+=s}
+ dedo(x,y,b){this.d.push([+this.t.toFixed(3),x,y,b])}
+ async rola(dy,s,x=250){const y0=dy>0?560:300;this.dedo(x,y0,0);this.t+=.35;this.dedo(x,y0,1);const n=Math.round(s*30),b=await this.p.evaluate(()=>scrollY);const fy=Math.min(260,Math.abs(dy))*Math.sign(dy);for(let i=1;i<=n;i++){const k=ease(i/n);await this.p.evaluate(v=>scrollTo(0,v),b+dy*k);this.t+=1/30;this.dedo(x,y0-fy*Math.min(1,k*1.15),i/n<.8?1:0);await this.f()}}
+ async toca(l,dx=0,dep=.5){const r=await l.boundingBox();const x=r.x+r.width/2+dx,y=r.y+r.height/2;this.dedo(x,y,0);this.t+=.12;this.dedo(x,y,1);this.t+=.13;await l.tap();await this.p.waitForTimeout(60);await this.f();this.t+=.12;this.dedo(x,y,0);await this.p.waitForTimeout(350);await this.f();this.t+=dep-.12}
+ fim(){fs.writeFileSync(`rec/${this.n}.json`,JSON.stringify({dur:+this.t.toFixed(3),q:this.q,d:this.d}));console.log(this.n,this.t.toFixed(2),this.i)}}
+(async()=>{const b=await chromium.launch({args:['--lang=pt-BR'],env:{...process.env,LANGUAGE:'pt_BR',LANG:'pt_BR.UTF-8'}});const mk=async()=>{const p=await (await b.newContext({...devices['iPhone 13'],viewport:{width:390,height:797},deviceScaleFactor:2,locale:'pt-BR'})).newPage();p.setDefaultTimeout(12000);p.on('dialog',d=>d.accept());await p.addInitScript(()=>document.addEventListener('DOMContentLoaded',()=>{const e=document.createElement('style');e.textContent='nextjs-portal{display:none!important}*{caret-color:transparent!important}[data-sonner-toaster]{display:none!important}';document.head.append(e)}));return p};
+ let c,l;
+ // 7 manicure
+ const a=await mk();await a.goto(B+'/login');await a.fill('input[name=email]','camila@nailpro.com');await a.fill('input[name=password]',process.env.SENHA);await a.click('button[type=submit]');await a.waitForURL(/admin/);await a.goto(B+'/admin/appointments?cal=day&date='+'2027-01-05');await a.waitForTimeout(1500);
+ const m=await a.evaluate(()=>{const e=document.querySelector('[aria-label="Faturamento do dia"]');const v=[...document.querySelectorAll('[aria-label="Faturamento do dia"]')].find(e=>e.offsetHeight);const r=v.getBoundingClientRect();return [r.y,r.height,document.documentElement.scrollHeight,v.innerText]});console.log(m);
+ c=new Cena(a,'c9');await c.espera(2.2);await c.rola(Math.max(0,Math.min(m[0]-330,m[2]-797)),1.1,110);await c.espera(2);c.fim();
+ await b.close()})().catch(e=>{console.error(e.message.slice(0,500));process.exit(1)})
