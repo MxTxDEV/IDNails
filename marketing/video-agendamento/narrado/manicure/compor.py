@@ -38,7 +38,7 @@ S=[(0,'m1',None,None,0,None),
 (25.1,junta(wa,corta(rec('c8'),(.9,2.7))),'jul','12:15',1,None),
 (28.8,corta(rec('c9'),(0,5.65)),'cam','18:40',0,(3.55,10,500,370,86)),
 (33.75,None,None,None,0,None)]
-LEG=[(0,"Mão na unha da cliente"),(2.02,"e o celular não para."),(4.0,None),(4.33,"Tem horário hoje?"),(5.6,"Quanto é?"),(6.44,"Me encaixa?"),(7.3,None),(8.18,"Ou eu respondia"),(9.66,"ou eu trabalhava."),(10.9,None),(11.08,"Aí eu coloquei o link"),(12.1,"do ID Nails na minha bio."),(13.8,None),(14.42,"Agora a cliente escolhe"),(15.55,"o serviço,"),(16.35,"o dia e a hora"),(17.68,"sozinha."),(18.8,None),(19.53,"Eu tô atendendo,"),(20.6,"o celular avisa"),(21.9,"eu confirmo com um toque"),(23.78,"e volto pra unha."),(25.0,None),(25.42,"Duas horas antes,"),(26.5,"ela recebe o lembrete"),(27.5,"no WhatsApp."),(28.5,None),(28.95,"E no fim do dia,"),(30.27,"tá tudo ali:"),(31.07,"minha agenda"),(32.02,"e quanto eu faturei."),(33.3,None)]
+LEG=[(0,"Mão na unha da cliente"),(2.02,"e o celular não para."),(4.0,None),(8.18,"Ou eu respondia"),(9.66,"ou eu trabalhava."),(10.9,None),(11.08,"Aí eu coloquei o link"),(12.1,"do ID Nails na minha bio."),(13.8,None),(14.42,"Agora a cliente escolhe"),(15.55,"o serviço,"),(16.35,"o dia e a hora"),(17.68,"sozinha."),(18.8,None),(19.53,"Eu tô atendendo,"),(20.6,"o celular avisa"),(21.9,"eu confirmo com um toque"),(23.78,"e volto pra unha."),(25.0,None),(26.5,"ela recebe o lembrete"),(27.5,"no WhatsApp."),(28.5,None),(28.95,"E no fim do dia,"),(30.27,"tá tudo ali:"),(31.07,"minha agenda"),(32.02,"e quanto eu faturei."),(33.3,None)]
 LKY=-4
 AV=[(2.2,0),(3.36,1),(4.4,2),(5.66,3),(6.5,4),(8.5,5),(9.95,6)]
 CE=[]

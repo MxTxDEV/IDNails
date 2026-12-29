@@ -19,3 +19,5 @@ obrigatório ao publicar, ou troque pelas fotos do studio. O toque é uma bolinh
 Os scripts foram rodados numa pasta só, com as imagens em PNG e a narração em WAV (`el48.wav`, 48 kHz): para refazer, converta `maos/`, `fotos/`
 e `voz/`, sirva `f.html`, `three`, `whorl-hand` e `whorl-three` na porta 8099 e ajuste o caminho `F` de `compor.py`.
 `rec.js` apaga e recria agendamentos: use só com o banco local.
+
+Legenda só onde a tela não mostra a fala: com mensagem, selo ou cartão dizendo o mesmo, fica sem legenda.
